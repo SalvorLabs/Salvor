@@ -223,6 +223,11 @@ re-synthesized from both sides after resolution — and, under Strict defaults,
 `VERSION.md` counters advance only at integration (feature branches record
 `pending`), so parallel branches never race a counter.
 
+**Human review (§10.5).** [Local review](HUMAN_REVIEW.md) binds an explicit
+decision to the pending artifact or deferred entry, preserves its contributor,
+and names the reviewer on ratification or rejection. The transition describes
+the prior state, result and content digest. State remains in Markdown.
+
 **Brain Audit (§10.3).** Reconcile only sees what a merge brings in. The
 protocol calls for a recurring semantic self-audit — due every 3 days by
 default, operator-tunable, tracked by the `Last Brain Audit` line in L1 — using

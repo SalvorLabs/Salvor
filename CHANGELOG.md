@@ -29,6 +29,8 @@ versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Updated the canonical comparison for Claude Code Projects beta, separating
   its cloud-thread orchestration and Project memory from Salvor's repo-owned,
   Git-reviewed knowledge governance; added P1 compatibility validation.
+- Support local, item-by-item human review of agent contributions with
+  reviewer attribution, stale-content checks and recoverable archival.
 - Calibrated protocol-ceremony, upgrade-preservation, and optional-integration
   claims without changing the release version, hero burn, or social metadata.
 - Compacted hero rhythm at the four canonical review viewports so the

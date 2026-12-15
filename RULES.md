@@ -184,6 +184,15 @@ Reconcile only sees what a merge brings in; duplicates also accrete on a single 
 
 ### 10.5 [EXPERIMENTAL] Agentic provisional capture — default OFF
 
+**Human review.** A local human reviewer selects one pending ID, verifies the checkout and contributor, then inspects the entire claim and evidence. Never let an agent, tool exposed to a model or remote API ratify, reject or defer a contribution. Confirm one action against the exact content shown. Refuse a changed digest, duplicate ID, ambiguous state or repeat decision. Preserve `Contributed-by`. Reviewer identity is local attribution.
+
+- **Ratify** (yes) changes `unreviewed` or a decision's `proposed` to `Review: ratified` and adds `Ratified-by: <name>, <date>`. Approval covers the reviewed claim and evidence only.
+- **Reject** (no) requires a reason. Preserve the complete record with `Review: rejected`, the reason and `Rejected-by: <name>, <date>` under the archive. A deferred entry moves individually into `archive/DEFERRED_TODOS.md`. Leave its ID with `Status: archived`, `Review: archived` and an `Archived-to:` pointer in the live file.
+- **Defer** keeps the original review state, content and queue position. **Archive** moves the unchanged submission out of the active queue for later review. Deferral and archival grant no approval.
+
+**Lifecycle transitions.** Capture creation is `capture.created`. Human actions produce `review.ratified`, `review.rejected`, `review.deferred` or `review.archived`. Include the ID, actor, time, path, digest of the content shown and previous and resulting review states. A failed transition must never be reported as complete. The Markdown header owns current state.
+
+
 **Config: `AGENT_CAPTURE = off`** (operator-tunable: `off` | `provisional`). **Beta feature under active calibration** — graduation criteria are tracked publicly (see CONTRIBUTING). When `off` (the default), nothing changes: ALL durable capture remains user-gated per §2/§7, and agents never write durable knowledge without the verbatim prompt.
 
 When the operator sets `provisional`:

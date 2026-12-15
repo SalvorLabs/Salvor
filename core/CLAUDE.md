@@ -10,6 +10,8 @@ thin CLI-specific entrypoints.
 - `../CHANGELOG.md` — user-visible protocol history
 - `captures.mjs` — optional Markdown reader for individual artifacts and deferred entries. Keep the installer independent of Node.
 
+- `review.mjs` — human-only terminal workflow. Keep review writes outside model tools and verify the digest before changing an entry.
+
 ## Architecture Notes
 - Keep the installer vendor-agnostic and vendor-portable; thin adapter glue must
   never fork or take ownership of the shared brain.

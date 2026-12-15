@@ -10,6 +10,8 @@ vendor-agnostic because its canonical record is repo-owned Markdown, not one
 vendor's private memory; compatible thin adapters make it vendor-portable
 without a memory migration.
 
+Human ratification retains the original contributor and records the reviewer on the exact artifact or deferred entry (§10.5).
+
 ## Product Pillars
 
 1. Concise canonical hub with component spokes.

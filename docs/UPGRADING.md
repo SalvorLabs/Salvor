@@ -62,5 +62,9 @@ will propose:
   always a separate, explicit operator choice, never part of an upgrade), the
   `Last Brain Audit` L1 footer line, and the `.salvor/archive/` scaffold.
 
+[Local review](HUMAN_REVIEW.md) reads existing structured pending records.
+It adds attribution only on a new decision. Never backfill a reviewer,
+bulk-approve old material or automatically enable agent capture.
+
 Questions or a migration that didn't go cleanly? Open a
 [`[HELP]` discussion](https://github.com/dwasyluk/salvor/discussions).
