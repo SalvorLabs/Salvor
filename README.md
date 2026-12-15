@@ -264,6 +264,13 @@ it from scratch.
 Full write-up of the five pillars in
 **[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)**.
 
+### Using ratified captures
+
+After human ratification, a relevant live capture can inform planning and
+inference from the next read. Ask for the ratified findings on a subject
+and check the cited source and evidence. The [optional local reader](./docs/RATIFIED_KNOWLEDGE.md)
+can list, search and fetch these records from a trusted Salvor checkout.
+
 ## Salvor on Salvor
 
 This repository carries its own Salvor brain. That is an inspectable

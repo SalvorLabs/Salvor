@@ -9,6 +9,10 @@ the Claude Code plugin's `/salvor:init`), they wrap this exact same prompt and
 hit this exact same path — a prompt install and a plugin install are the same
 install, so nothing about how you installed constrains how you upgrade.
 
+Existing ratified captures remain readable. The [ratified reader](RATIFIED_KNOWLEDGE.md)
+uses the current header and leaves unknown reviewer attribution empty.
+No rewrite of older knowledge or change to the capture setting is required.
+
 ## The two layers (why upgrades are safe)
 
 | Layer | Contents | On upgrade |

@@ -5,6 +5,7 @@ Markdown documentation comprising root `README.md` and the complete `docs/` dire
 ## Key Files
 - `../README.md` — canonical public overview, quickstart, feature support, and roadmap
 - `ARCHITECTURE.md` — Salvor's design and memory model
+- Keep experimental capture instructions and optional local commands aligned with §10.5 and the runnable example.
 - `VENDOR_ADAPTERS.md` — cross-vendor adapter support and constraints
 - `FAQ.md` — positioning, trust, and operational questions
 - `../assets/brand/BRAND_ASSETS.md` — canonical authored-SVG brand ownership and regeneration contract

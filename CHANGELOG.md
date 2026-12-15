@@ -20,6 +20,8 @@ versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   rather than primary longitudinal product validation: the README and Pages now
   state that longitudinal validation remains open, while benchmark results stay
   public with an explicit scope notice.
+- Make relevant, live ratified captures available for planning and inference
+  with source attribution. Add an optional local list, search, fetch and context reader.
 - Added the official `@SalvorKnows` X account once in README Community and once
   in the site footer as a secondary project channel, without changing primary
   navigation, hero actions, card metadata, or release identity.
