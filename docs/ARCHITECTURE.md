@@ -47,6 +47,12 @@ documented but less exercised.
 L1 is what the agent reads constantly; L2 is where the nuance lives so L1 can stay
 cheap. Both are git-tracked.
 
+**Ratified context.** Select live, ratified agent captures by relevance
+and preserve the ID, path, contributor and available reviewer metadata.
+[Context selection](RATIFIED_KNOWLEDGE.md) rechecks the source before use
+and scopes each deferred finding independently. An approval covers only
+the evidence that was reviewed.
+
 ### 3. RULES.md — the enforcement layer
 The documents above are inert without discipline. [`RULES.md`](../RULES.md) is what makes the
 knowledge compound rather than decay:

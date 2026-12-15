@@ -35,6 +35,8 @@ without a memory migration.
    with provenance headers + human ratification, and the never-discard
    `.salvor/archive/`.
 
+Ratified inference (§10.1) uses live, relevant sources with provenance. A changed claim requires fresh review.
+
 ## Canonical Public Sources
 
 - `README.md` — public overview, support claims, quickstart, and roadmap.

@@ -141,6 +141,8 @@ The brain travels through Git. Parallel branches, agents, and worktrees can capt
 - IDs are immutable once merged to the integration branch; renaming before merge (on the owning branch) is fine.
 - Registries/indexes enforce slug uniqueness per class. A slug collision found at reconcile time is a probable duplicate (§10.4), not an error. Superseded artifacts keep their ID with `Status: superseded-by: <id>` — never delete an ID from a registry; references must not dangle.
 
+**Using ratified agent knowledge (§10.5).** For each planning or inference task, select relevant live captures with `Review: ratified` from the current checkout. Resolve the canonical ID again before use. Read only that artifact or deferred entry, cite its ID and path, retain contributor and reviewer attribution when present, and apply only the reviewed claim within its evidence. A ratified deferred finding remains a finding, not authorization to implement it. Rank only eligible records. On rejection, archive, supersession, a changed claim or a branch switch, discard stale derived context and recheck the source before reuse. The agent must submit changed claims for fresh human review. A list of ratified captures excludes legacy operator approvals without that header, which remain usable under their own rules.
+
 ### 10.2 Brain Reconcile (merge/pull ceremony)
 
 **Triggers:** (1) **[STRICT] Pre-merge** — on a feature branch, before opening a PR or merging into the integration branch (`dev`, §6.12), sync that branch into yours, resolve conflicts, and reconcile against it (§0.6), so dedupe lands BEFORE the textual conflict. (2) **[CORE] Post-pull** — at session start, if incoming commits touched `.salvor/`, `VERSION.md`, `RULES.md`, or `.serena/memories/`, ask verbatim:

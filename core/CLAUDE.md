@@ -26,6 +26,8 @@ thin CLI-specific entrypoints.
   migration is itemized and separately approved.
 - A prompt behavior change must be reflected in `example-project/` and user-facing documentation.
 
+- `ratified.mjs` exposes read-only list, search, fetch and relevance selection for ratified agent captures.
+
 ## Validation
 - Compare template requirements with `example-project/` after protocol changes.
 - Scan for unresolved template tokens and verify all vendor adapters point to the same canonical core.
