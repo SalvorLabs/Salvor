@@ -8,6 +8,7 @@ thin CLI-specific entrypoints.
 - `../SETUP_PROMPT.md` — canonical one-shot installer and scaffold templates
 - `../example-project/` — rendered regression fixture for prompt behavior
 - `../CHANGELOG.md` — user-visible protocol history
+- `captures.mjs` — optional Markdown reader for individual artifacts and deferred entries. Keep the installer independent of Node.
 
 ## Architecture Notes
 - Keep the installer vendor-agnostic and vendor-portable; thin adapter glue must
