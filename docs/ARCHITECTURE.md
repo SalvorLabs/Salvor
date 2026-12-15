@@ -236,10 +236,11 @@ OFF).** The capture gates normally put human approval *before* the write.
 `AGENT_CAPTURE = provisional` moves it to *before ratification*: agents may
 capture learnings, failures, and deferred findings autonomously, but each
 contribution carries `Contributed-by`/`Review: unreviewed` provenance in its
-header plus a `Salvor-Contribution: agent` commit trailer, is consumed by all
-vendors as hypothesis-not-invariant, can never override ratified knowledge or
-touch [`RULES.md`](../RULES.md), and is presented item-by-item for ratification by the Brain
-Audit. Design Decisions can only be *proposed*, never self-ratified. Rejected
+header plus a `Salvor-Contribution: agent` commit trailer. Every vendor
+must enforce the [review boundary](REVIEW_BOUNDARY.md) before retrieving or
+summarizing knowledge. Only the Brain Audit or dedicated human review workflow
+can present pending claims for item-by-item review. Agents cannot modify
+[`RULES.md`](../RULES.md). Design Decisions can only be *proposed*, never self-ratified. Rejected
 or aged-out contributions (default 90 days) move — content intact, ID
 preserved — to `.salvor/archive/`, which agents never read unless instructed:
 the archive optimizes loaded context, not disk, and nothing is ever silently

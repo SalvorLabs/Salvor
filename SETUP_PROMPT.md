@@ -733,6 +733,8 @@ calibration** — graduation criteria are tracked publicly (see the project's CO
 nothing changes: ALL durable capture remains user-gated per §2/§7 — agents never write durable knowledge without the
 verbatim prompt.
 
+The review boundary below applies to existing captures under either setting.
+
 When the operator sets `provisional`:
 - **Trust tier.** Agents may create durable artifacts without the per-item gate, but every such artifact enters a
   visibly lower trust tier: its structured header carries `Contributed-by: agent — <vendor/model>, <date>` and
@@ -743,18 +745,15 @@ When the operator sets `provisional`:
   — with `Claim:` and evidence content mandatory (no evidence, no capture). **Design Decisions:** agents may only
   file proposals (`Review: proposed`); a `DEC:` never becomes governing rationale without human ratification.
   **RULES changes: never agentic** (§10.2 governance), under any setting.
-- **Consumption rule (all vendors).** Treat `Review: unreviewed` knowledge as *hypothesis, not invariant*: cite its
-  provenance when acting on it, never let it relax a rule, and never let it override ratified knowledge. An
-  unreviewed↔ratified contradiction resolves automatically in favor of the ratified entry pending review.
-- **L1 marking.** L1 shorthand derived from unreviewed knowledge carries a `(prov)` tag until ratification — L1 must
-  never launder provisional claims into apparent truth.
+- **Review boundary (all vendors, even if capture is later disabled).** An agent contribution is review-only until a human ratifies it. Keep `Review: unreviewed` and `Review: proposed` claims, titles, evidence and summaries out of planning, inference, recommendations, search results, direct fetch and operational context. Defer leaves that boundary in place. Reject, archive, supersession, missing or ambiguous agent review state all deny use. Only the dedicated human review workflow may inspect pending content.
+- **Before loading context.** Filter each artifact and each deferred entry by its current header before ranking, counting, quoting or following links. Never copy pending content into L1, reference files, registry summaries, embeddings or caches. Keep review indexes to opaque IDs and states. Withhold stale derived text (including old `(prov)` lines), invalidate stale indexes and rebuild only from eligible sources. If a mixed file cannot be separated safely, withhold it. Previously operator-approved knowledge keeps its existing eligibility.
 - **Commit trailer.** Commits introducing agent contributions carry the trailer `Salvor-Contribution: agent`. Header
   and trailer must agree — a mismatch is an audit red flag.
 - **Ratification.** The Brain Audit (§10.3) enumerates every `Review: unreviewed` / `Review: proposed` artifact by
   scanning headers (no separate ledger — derived, conflict-free) and presents each through the §10.4 classification
   with the verbatim gate:
   > "Ratify this agent contribution? (yes / no / archive)"
-  `yes` → `Review: ratified`, drop the L1 `(prov)` tags; `no` → one-line redirect stub stays in place, full content
+  `yes` → `Review: ratified`, rebuild relevant L1 text from the reviewed source; `no` → one-line redirect stub stays in place, full content
   moves to the archive (§10.6); `archive` → moved untouched for later review. Review each item individually — bulk
   ratification defeats the tier.
 
@@ -1315,7 +1314,7 @@ State that you understand these at the end of the scaffold confirmation message.
     `"Brain audit is due (last run N days ago) — run it now? (yes/no)"`. [EXPERIMENTAL] Agentic provisional capture
     (§10.5) is OFF by default — never write durable knowledge without the capture gate unless the operator explicitly
     set `AGENT_CAPTURE = provisional`, and then only with `Contributed-by`/`Review` provenance headers, the commit
-    trailer, and the hypothesis-not-invariant consumption rule.
+    trailer, and the review boundary. Keep pending claims out of all operational context, including L1.
 
 ## Step 5 — Confirmation report
 

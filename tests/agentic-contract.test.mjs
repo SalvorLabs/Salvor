@@ -54,13 +54,18 @@ test("per-class policy: DL/LF/deferred provisional, DEC proposal-only, RULES nev
   }
 });
 
-test("consumption rule: hypothesis not invariant; ratified always wins", () => {
+test("review-only captures never enter operational context, even with capture off", () => {
   for (const [file, doc] of protocolSurfaces) {
     const f = doc.replace(/\s+/g, " ");
-    assert.match(f, /hypothesis, not invariant/i, file);
-    assert.match(f, /never let it relax a rule/i, file);
-    assert.match(f, /resolves automatically in favor of the ratified entry/i, file);
-    assert.match(f, /\(prov\)/, file);
+    assert.match(f, /review-only until a human ratifies it/i, file);
+    assert.match(f, /out of planning, inference, recommendations, search results, direct fetch/i, file);
+    assert.match(f, /Never copy pending content into L1/i, file);
+    assert.match(f, /each deferred entry by its current header before ranking/i, file);
+    assert.match(f, /existing captures under either setting/i, file);
+    assert.doesNotMatch(f, /hypothesis[-, ]+not[- ]invariant|drop the L1 `\(prov\)` tags/i, file);
+  }
+  for (const p of ["README.md", "docs/FAQ.md", "docs/ARCHITECTURE.md", "docs/VENDOR_ADAPTERS.md"]) {
+    assert.doesNotMatch(flat(p), /as hypothesis rather than|hypothesis-not-invariant/i, p);
   }
 });
 

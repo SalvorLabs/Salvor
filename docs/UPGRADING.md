@@ -41,6 +41,15 @@ the applied plan. Installs that predate the stamp are treated as potentially
 stale across the whole protocol layer and offered the full repair/update plan
 (which adds the stamp).
 
+## Existing provisional knowledge
+
+For the revised §10.5 review boundary, stop loading any old `(prov)` L1
+lines, provisional index summaries or derived memories. Before resuming
+inference, review the proposed cleanup with the operator and regenerate
+context from eligible sources. Preserve the originals for human review.
+A protocol refresh never changes review status or silently edits knowledge.
+See [review boundary](REVIEW_BOUNDARY.md) for same-stamp installations.
+
 ## Migration notes by version
 
 ### → v1.0.0-beta

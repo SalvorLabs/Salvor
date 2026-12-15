@@ -51,6 +51,10 @@ versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and a trigger → capture → compounded-knowledge hierarchy, with a restrained
   responsive child rail and explicit Design Decision / Domain Learning labels.
 
+### Fixed
+- Keep unratified agent knowledge out of planning, inference, L1 and normal
+  retrieval across vendors. Filter individual entries before returning matches.
+
 ## [1.0.0-beta] — 2026-08-06
 
 Initial public beta.
