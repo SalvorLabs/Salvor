@@ -11,8 +11,8 @@
     "brand:audit": "node scripts/generate-brand-assets.mjs --audit",
     "release:audit": "node scripts/audit-release.mjs",
     "release:verify-archive": "node scripts/audit-release.mjs --archive",
-    "test:contract": "node --test tests/beta-consistency.test.mjs tests/site-contract.test.mjs tests/setup-safety.test.mjs tests/ratification.test.mjs tests/final.test.mjs tests/release-gate.test.mjs tests/consistency.test.mjs tests/reconcile-contract.test.mjs tests/agentic-contract.test.mjs tests/upgrade-contract.test.mjs tests/benchmark-contract.test.mjs",
-    "test:unit": "node --test tests/brand-assets.test.mjs tests/beta-consistency.test.mjs tests/site-contract.test.mjs tests/site-interactions.test.mjs tests/burn-field.test.mjs tests/setup-safety.test.mjs tests/ratification.test.mjs tests/final.test.mjs tests/release-gate.test.mjs tests/consistency.test.mjs tests/reconcile-contract.test.mjs tests/agentic-contract.test.mjs tests/upgrade-contract.test.mjs tests/benchmark-contract.test.mjs",
+    "test:contract": "node --test tests/beta-consistency.test.mjs tests/site-contract.test.mjs tests/setup-safety.test.mjs tests/ratification.test.mjs tests/final.test.mjs tests/release-gate.test.mjs tests/consistency.test.mjs tests/reconcile-contract.test.mjs tests/agentic-contract.test.mjs tests/upgrade-contract.test.mjs tests/benchmark-contract.test.mjs \"tests/lifecycle/*.test.mjs\"",
+    "test:unit": "node --test tests/brand-assets.test.mjs tests/beta-consistency.test.mjs tests/site-contract.test.mjs tests/site-interactions.test.mjs tests/burn-field.test.mjs tests/setup-safety.test.mjs tests/ratification.test.mjs tests/final.test.mjs tests/release-gate.test.mjs tests/consistency.test.mjs tests/reconcile-contract.test.mjs tests/agentic-contract.test.mjs tests/upgrade-contract.test.mjs tests/benchmark-contract.test.mjs \"tests/lifecycle/*.test.mjs\"",
     "test:browser": "playwright test",
     "test": "npm run test:unit && npm run test:browser"
   },

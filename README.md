@@ -400,6 +400,14 @@ graduation criteria are tracked in
 [issue #1](https://github.com/dwasyluk/salvor/issues/1) — field reports
 welcome.
 
+### Review a capture
+
+Ask for the pending queue, inspect a single claim and its evidence, then
+make the decision yourself. [Local human review](./docs/HUMAN_REVIEW.md)
+supports ratification, rejection with a reason, deferral and archival.
+An optional terminal command checks that the content still matches what
+you reviewed. It never stages or commits files.
+
 ## Spec Kit coexistence
 
 [GitHub Spec Kit](https://github.com/github/spec-kit) and Salvor solve

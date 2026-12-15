@@ -1,3 +1,12 @@
+## 2026-12-15 — Provisional capture lifecycle
+
+The optional Node helpers read the same Markdown as §10.5. A deferred entry
+is one record even when several share a file. Only the leading structured
+fields determine review state. The parser rejects ambiguous state and duplicate
+IDs. The installer remains self-contained. Run `npm run test:contract` for the
+lifecycle checks alongside the protocol and example checks. Integration assigns
+the pending component builds.
+
 ## 2026-09-20 — Canonical `$SALVOR` authenticity identity
 
 The operator supplied the exact post-launch identity for Salvor's supporting
