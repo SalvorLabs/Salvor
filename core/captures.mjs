@@ -29,14 +29,67 @@ export function readText(root, relative) {
   return readFileSync(path, "utf8");
 }
 
+// Split lines as CommonMark does: only CR, LF and CRLF end a line.
+function lines(text) {
+  const rows = [];
+  const pattern = /([^\r\n]*)(\r\n|\r|\n|$)/y;
+  for (let start = 0; ;) {
+    pattern.lastIndex = start;
+    const [all, line, end] = pattern.exec(text);
+    rows.push({ start, line });
+    if (!end) return rows;
+    start += all.length;
+  }
+}
+
+// Report what a reader sees on each line. HTML comments become spaces, so
+// offsets stay exact. Fenced code is marked and never read as structure.
+// Openers are accepted at any indentation, but closers only where CommonMark
+// accepts them. When the two disagree, more text is hidden, not less.
+export function scanMarkdown(text) {
+  let fence = null;
+  let comment = false;
+  const rows = lines(text).map(({ start, line }) => {
+    if (fence) {
+      const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line)?.[1];
+      if (close && close[0] === fence[0] && close.length >= fence.length) fence = null;
+      return { start, line, visible: "", fenced: true };
+    }
+    const open = !comment && /^[ \t]*(`{3,}|~{3,})(.*)$/.exec(line);
+    if (open && !(open[1][0] === "`" && open[2].includes("`"))) {
+      fence = open[1];
+      return { start, line, visible: "", fenced: true };
+    }
+    let visible = "";
+    for (let rest = line; rest;) {
+      const at = rest.indexOf(comment ? "-->" : "<!--");
+      if (at < 0) {
+        visible += comment ? " ".repeat(rest.length) : rest;
+        break;
+      }
+      const end = at + (comment ? 3 : 4);
+      visible += comment ? " ".repeat(end) : rest.slice(0, at) + " ".repeat(4);
+      rest = rest.slice(end);
+      comment = !comment;
+    }
+    return { start, line, visible, fenced: false };
+  });
+  return { rows, unterminated: Boolean(fence) };
+}
+
 // Only the opening metadata block can assign review state. A quoted example
 // or field inside the body must never ratify an artifact.
 function record(path, text, offset = 0, entryId) {
   const fields = Object.create(null);
-  let valid = true;
+  const scanned = scanMarkdown(text);
+  let valid = !scanned.unterminated;
   let reviewLine;
   let inHeader = true;
-  for (const [i, line] of text.split(/\r?\n/).entries()) {
+  for (const [i, { visible: line, fenced }] of scanned.rows.entries()) {
+    if (fenced) {
+      inHeader = false;
+      continue;
+    }
     if (i === 0 && /^#/.test(line)) continue;
     if (!line.trim()) {
       if (Object.keys(fields).length) inHeader = false;
@@ -71,13 +124,15 @@ function record(path, text, offset = 0, entryId) {
 
 export function deferredEntries(text) {
   // Preserve offsets in the original file, including CRLFs and commented templates.
-  const masked = text.replace(/<!--[\s\S]*?(?:-->|$)/g, s => s.replace(/[^\r\n]/g, " "));
-  const headings = [...masked.matchAll(/^#{1,3}[ \t]+.*$/gm)];
+  // Headings in comments or fenced examples belong to the surrounding record.
+  const { rows, unterminated } = scanMarkdown(text);
+  if (unterminated) throw new Error("Unterminated code fence in the deferred ledger. Reconcile before use.");
+  const headings = rows.filter(row => !row.fenced && /^#{1,3}[ \t]/.test(row.visible));
   return headings.flatMap((heading, i) => {
-    const id = /^###[ \t]+(deferred:[a-z0-9-]+)(?:\s|$)/.exec(heading[0])?.[1];
+    const id = /^###[ \t]+(deferred:[a-z0-9-]+)(?:\s|$)/.exec(heading.visible)?.[1];
     if (!id) return [];
-    const block = text.slice(heading.index, headings[i + 1]?.index).trimEnd();
-    return record(ledger, block, heading.index, id) ?? [];
+    const block = text.slice(heading.start, headings[i + 1]?.start).trimEnd();
+    return record(ledger, block, heading.start, id) ?? [];
   });
 }
 

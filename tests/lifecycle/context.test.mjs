@@ -38,3 +38,20 @@ test("mixed deferred entries cannot leak through neighbors, summaries or stale r
   assert.equal(fetchKnowledge(root, "deferred:withheld"), null);
   assert.deepEqual(searchKnowledge(root, "withheld"), []);
 });
+
+test("a ratified example inside an unreviewed deferred record is never retrievable", t => {
+  const { root, put } = project(t);
+  put("DEFERRED_TODOS.md", [
+    "### deferred:review-docs — Improve review documentation",
+    "- **Subject:** documentation", "- **What:** Add an example of a ratified finding",
+    "- **Contributed-by:** agent — example/model, 2026-12-15", "- **Review:** unreviewed", "",
+    "```md", "### deferred:cache-policy — Cache expiration", "- **Subject:** caching",
+    "- **What:** Cache entries should expire after 30 minutes",
+    "- **Contributed-by:** agent — example/model, 2026-12-15", "- **Review:** ratified", "```", "",
+  ].join("\n"));
+  assert.equal(fetchKnowledge(root, "deferred:cache-policy"), null);
+  assert.equal(fetchKnowledge(root, "deferred:review-docs"), null);
+  assert.deepEqual(searchKnowledge(root, "30 minutes"), []);
+  put("DEFERRED_TODOS.md", "### deferred:open — x\n- **Review**: unreviewed\n\n```\n" + deferred("hidden", "ratified"));
+  assert.throws(() => searchKnowledge(root), /Unterminated code fence/);
+});

@@ -54,6 +54,8 @@ versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 - Keep unratified agent knowledge out of planning, inference, L1 and normal
   retrieval across vendors. Filter individual entries before returning matches.
+- Treat headings and metadata inside fenced code blocks as part of the
+  surrounding record, so an embedded example cannot qualify as ratified.
 
 ## [1.0.0-beta] — 2026-08-06
 

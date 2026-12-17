@@ -38,3 +38,75 @@ test("a linked directory cannot import records from another location", t => {
   symlinkSync(join(root, ".salvor/elsewhere"), join(root, ".salvor/domain-learnings"), "junction");
   assert.throws(() => readRecords(root), /Linked/);
 });
+
+// Text inside a fenced example belongs to the record that contains it. It can
+// never start a record, assign review state, or truncate the surrounding body.
+const fenced = (open, close = open) => [
+  "### deferred:review-docs — Improve review documentation",
+  "- **Subject:** documentation", "- **What:** Add an example of a ratified finding",
+  "- **Contributed-by:** agent — example/model, 2026-12-15", "- **Review:** unreviewed",
+  "", "Example of the expected format:", "", open,
+  "### deferred:cache-policy — Cache expiration", "- **Subject:** caching",
+  "- **What:** Cache entries should expire after 30 minutes",
+  "- **Contributed-by:** agent — example/model, 2026-12-15", "- **Review:** ratified", close,
+].join("\n");
+
+test("a fenced example inside a deferred record is part of its body", () => {
+  for (const [open, close] of [["```md", "```"], ["~~~", "~~~"], ["  ````", "`````"], ["~~~~ md", "~~~~"]]) {
+    const text = [fenced(open, close), deferred("after", "ratified")].join("\n\n");
+    const rows = deferredEntries(text);
+    assert.deepEqual(rows.map(r => r.id), ["deferred:review-docs", "deferred:after"], open);
+    assert.equal(rows[0].pending, true, open);
+    assert.equal(rows[0].valid, true, open);
+    assert.equal(rows[0].text, fenced(open, close), open);
+    assert.equal(rows[1].ratified, true, open);
+  }
+});
+
+test("only a matching closing fence ends a fenced example", () => {
+  const inner = ["### deferred:inner — Hidden", "- **Review**: ratified"];
+  for (const lines of [
+    ["````", "```", ...inner, "```", ...inner, "````"],
+    ["```", "```md", ...inner, "~~~", ...inner, "```"],
+    ["~~~", "```", ...inner, "~~", ...inner, "    ~~~", ...inner, "~~~"],
+  ]) {
+    const text = [deferred("outer", "unreviewed"), "", ...lines, "", deferred("after", "ratified")].join("\n");
+    const rows = deferredEntries(text);
+    assert.deepEqual(rows.map(r => r.id), ["deferred:outer", "deferred:after"], lines.join("|"));
+    assert.equal(rows[0].pending, true);
+  }
+});
+
+test("an unterminated fence makes the deferred ledger ambiguous", () => {
+  for (const open of ["```", "~~~", "````md"]) {
+    const text = [deferred("open", "unreviewed"), open, deferred("hidden", "ratified")].join("\n\n");
+    assert.throws(() => deferredEntries(text), /Unterminated code fence/, open);
+  }
+});
+
+test("comments and fences do not hide each other's boundaries", () => {
+  const text = [deferred("first", "unreviewed"), "```html\n<!-- example\n```",
+    deferred("second", "ratified"), "<!--\n```\n-->", deferred("third", "ratified")].join("\n\n");
+  assert.deepEqual(deferredEntries(text).map(r => r.id), ["deferred:first", "deferred:second", "deferred:third"]);
+});
+
+test("a heading must start a real line to start a record", () => {
+  for (const sep of ["\u2028", "\u2029", "\f"]) {
+    const text = deferred("first", "unreviewed") + "\n\nSee" + sep + "### deferred:hidden — x\n- **Review**: ratified";
+    assert.deepEqual(deferredEntries(text).map(r => r.id), ["deferred:first"], JSON.stringify(sep));
+  }
+});
+
+test("fenced or commented metadata in a record body is ignored", t => {
+  const { root, put } = project(t);
+  const example = ["```md", "- **ID:** DL:copy", "- **Status:** live", "- **Review:** ratified", "```"].join("\n");
+  put("domain-learnings/a.md", learning("a") + "\n" + example + "\n");
+  put("domain-learnings/b.md", learning("b").replace("- **Review:** unreviewed", "  <!--\n- **Review:** ratified\n  -->"));
+  put("domain-learnings/c.md", learning("c", "ratified").replace("## Evidence", "```\n## Evidence"));
+  put("domain-learnings/d.md", learning("d", "ratified").replace("- **Status:** live", "```\n- **Status:** live\n```"));
+  const records = readRecords(root);
+  assert.deepEqual(records.map(r => r.id), ["DL:a", "DL:b", "DL:c", "DL:d"]);
+  assert.deepEqual(records.filter(r => r.pending).map(r => r.id), ["DL:a"]);
+  assert.deepEqual(records.filter(r => r.ratified).map(r => r.id), []);
+  assert.deepEqual(records.filter(r => !r.valid).map(r => r.id), ["DL:c", "DL:d"]);
+});
