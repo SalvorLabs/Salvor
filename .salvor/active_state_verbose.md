@@ -1,3 +1,14 @@
+## 2026-12-17 — LF:markdown-record-boundaries
+
+Review of PR #41 found that a heading inside a fenced example split an
+unreviewed deferred entry, so the example became a ratified record. The reader
+now scans comments and fences together, and fenced or commented lines never
+start a record or set metadata. An unterminated fence stops the ledger read.
+Fence closers follow CommonMark strictly while openers are accepted liberally,
+so disagreements hide text instead of creating records. PRs #42 and #43 share
+the parser and need the same change. Seven regression tests cover the reported
+case and its variants. Source: `LF:markdown-record-boundaries`.
+
 ## 2026-12-15 — Provisional capture lifecycle
 
 The optional Node helpers read the same Markdown as §10.5. A deferred entry

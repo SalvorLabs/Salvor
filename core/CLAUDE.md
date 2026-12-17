@@ -25,6 +25,7 @@ thin CLI-specific entrypoints.
   rewrite claims. Any required schema, identifier, header, link, or metadata
   migration is itemized and separately approved.
 - A prompt behavior change must be reflected in `example-project/` and user-facing documentation.
+- `LF:markdown-record-boundaries`: any code that turns Markdown into record boundaries or review state reuses `scanMarkdown` in `captures.mjs`. Fenced and commented lines never start a record or set metadata. Fail closed when views disagree, and test embedded examples that carry review metadata.
 
 ## Validation
 - Compare template requirements with `example-project/` after protocol changes.

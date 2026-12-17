@@ -71,6 +71,23 @@ remains separately canonical and unchanged.
 
 ## Learned Failures (LF:)
 
+### LF:markdown-record-boundaries (2026-12-17)
+
+- **ID:** LF:markdown-record-boundaries
+- **Subject:** core, review-boundary, markdown-parsing, security, captures
+- **Claim:** Code that derives record boundaries or review state from Markdown must ignore fenced code and comments, and any disagreement with the rendered view must hide text, never create a record.
+- **Evidence date:** 2026-12-17
+- **Contributed-by:** operator-approved
+- **Status:** live
+
+Headings and fields inside fenced code or HTML comments belong to the
+surrounding record. Any feature that turns Markdown into trust or eligibility
+decisions reuses `scanMarkdown` in `core/captures.mjs` instead of a new regex,
+fails closed on ambiguity and tests embedded examples that carry review
+metadata. This rule exists because a fenced example inside an unreviewed
+deferred entry became a separate ratified record in PR #41. See
+`.salvor/domain-learnings/2026-12-17-LF-MARKDOWN_RECORD_BOUNDARIES.md`.
+
 ### LF:rendered-pixel-alignment (2026-07-28)
 
 - **ID:** LF:rendered-pixel-alignment
