@@ -56,6 +56,10 @@ versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   retrieval across vendors. Filter individual entries before returning matches.
 - Treat headings and metadata inside fenced code blocks as part of the
   surrounding record, so an embedded example cannot qualify as ratified.
+- An unclosed code fence now withholds only the file that contains it, and
+  errors name the file, line and record. A new read-only `check` command and
+  the RULES §10.7 knowledge check find these problems at session start and
+  after each capture, and fixes are applied only after the operator confirms.
 
 ## [1.0.0-beta] — 2026-08-06
 

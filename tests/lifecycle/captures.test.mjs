@@ -80,7 +80,7 @@ test("only a matching closing fence ends a fenced example", () => {
 test("an unterminated fence makes the deferred ledger ambiguous", () => {
   for (const open of ["```", "~~~", "````md"]) {
     const text = [deferred("open", "unreviewed"), open, deferred("hidden", "ratified")].join("\n\n");
-    assert.throws(() => deferredEntries(text), /Unterminated code fence/, open);
+    assert.throws(() => deferredEntries(text), /Unterminated code fence at \.salvor\/DEFERRED_TODOS\.md line 8 in deferred:open/, open);
   }
 });
 

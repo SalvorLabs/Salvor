@@ -121,3 +121,17 @@ test("Step 4 ground rule forbids ungated durable writes unless the operator opte
     /never write durable knowledge without the capture gate unless the operator explicitly set `AGENT_CAPTURE = provisional`/i,
   );
 });
+
+test("§10.7 knowledge check: startup and post-capture, gated fix, never auto-correct", () => {
+  for (const [file, doc] of protocolSurfaces) {
+    const f = doc.replace(/\s+/g, " ").replace(/> /g, "");
+    assert.match(doc, /### 10\.7 Knowledge check \[CORE\]/, file);
+    assert.match(f, /node core\/context\.mjs check <project>/, file);
+    assert.match(f, /at session start, and after writing any capture \(§2, §7\)/i, file);
+    assert.match(f, /"Knowledge check found a problem — show the proposed fix\? \(yes\/no\)"/, file);
+    assert.match(f, /Never auto-correct/, file);
+    assert.match(f, /name every entry the fix would expose and its review state/i, file);
+    assert.match(f, /other records stay available/i, file);
+    assert.match(f, /Confirm every code fence in the entry is closed, then run the §10\.7 knowledge check/, file);
+  }
+});

@@ -1,3 +1,24 @@
+## 2026-12-17 — Knowledge check (RULES §10.7)
+
+The first fix for `LF:markdown-record-boundaries` threw on an unclosed fence
+in the deferred ledger. That stopped every search and fetch with a bare stack
+trace, and it contradicted §10.5, which says to withhold a mixed file that
+cannot be separated safely. Now an unclosed fence withholds only the ledger,
+or the single artifact that contains it. Search and fetch warn on stderr. The
+new read-only `check` command reports unclosed fences and duplicate IDs as
+JSON with the file, line, record, a proposed closing line and the entries the
+fix would expose. Duplicate IDs still stop every read, but the message now
+names the ID and each location.
+
+§10.7 runs the check at session start and after each capture, and asks before
+showing a fix. Auto-correct is ruled out because closing a fence before the
+next heading can turn example text into a live record. An exposed entry that
+claims `Review: ratified` keeps that state only if the operator confirms it
+was reviewed. A custom closing marker was considered and rejected: renderers
+would still close at the standard fence, so the parser and reviewer would
+disagree again. Moving deferred entries to one file each is logged as
+`deferred:one-file-per-deferred-entry`.
+
 ## 2026-12-17 — LF:markdown-record-boundaries
 
 Review of PR #41 found that a heading inside a fenced example split an

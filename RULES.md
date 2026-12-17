@@ -117,7 +117,7 @@ This is the third capture class: **Deferred Finding**. When work surfaces an unr
 
 > "Log this to .salvor/DEFERRED_TODOS.md? (yes/no)"
 
-Bundle only findings that emerge together. On `yes`, read the ledger and deduplicate by subject first. If new, record it under a self-allocating slug ID (`### deferred:<kebab-slug> — <short title>`; never a sequential number, §10.1) with subject tags, location, issue, six-month severity, suggested fix, and reason deferred. Do not derail the current task. When fixed, delete the entry and reference the stable ID in the fixing commit (`closes deferred:<slug>`).
+Bundle only findings that emerge together. On `yes`, read the ledger and deduplicate by subject first. If new, record it under a self-allocating slug ID (`### deferred:<kebab-slug> — <short title>`; never a sequential number, §10.1) with subject tags, location, issue, six-month severity, suggested fix, and reason deferred. Confirm every code fence in the entry is closed, then run the §10.7 knowledge check. Do not derail the current task. When fixed, delete the entry and reference the stable ID in the fixing commit (`closes deferred:<slug>`).
 
 ## 8. Memory layers & canonical ownership [CORE]
 
@@ -210,3 +210,14 @@ Unreviewed knowledge is parked, never silently discarded — the same principle 
 - **Load rule:** agents never read `.salvor/archive/` unless explicitly instructed (same contract as L2). The archive optimizes attention, not disk — git history retains everything regardless.
 - **Un-archive:** late ratification moves the artifact back and flips `Review:`; references never dangled because the ID persisted.
 - **Offloading** (e.g. object storage) is out of core scope — community integrations welcome; Salvor itself installs no hooks.
+
+### 10.7 Knowledge check [CORE]
+
+A code fence that is never closed hides everything after it, so readers cannot tell where its record ends. The optional reader finds these problems and duplicate IDs with `node core/context.mjs check <project>`, run from a trusted Salvor checkout with Node 22 or later. It names the file, line and record, proposes a fix, and changes nothing.
+
+- **When:** at session start, and after writing any capture (§2, §7). Without Node, read the new entry and confirm each fence is closed by the same character, at least as long as its opener. Fix a problem in an entry you just wrote before continuing.
+- **Gate:** for any other problem, quote its message and ask verbatim:
+  > "Knowledge check found a problem — show the proposed fix? (yes/no)"
+  On `yes`, show the proposed closing line as a diff, and name every entry the fix would expose and its review state. Apply it only after the operator confirms the diff. An exposed entry that claims `Review: ratified` keeps that state only if the operator confirms it was reviewed; otherwise close the fence after it. On `no`, leave the file unchanged and its entries stay withheld.
+- **Never auto-correct.** Closing a fence early can turn example text into a live record, so only the operator decides where a fence ends.
+- **Scope:** an unclosed fence withholds the deferred ledger, or the single artifact that contains it, and other records stay available. A duplicate ID still stops every read until it is reconciled (§10.2).

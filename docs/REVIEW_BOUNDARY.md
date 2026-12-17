@@ -17,6 +17,7 @@ later. Pass the target project root explicitly.
 ```sh
 node core/context.mjs search ./example-project "copies"
 node core/context.mjs fetch ./example-project DEC:store-returns-copies
+node core/context.mjs check ./example-project
 ```
 
 Search and fetch read structured artifacts and individual deferred entries
@@ -25,7 +26,15 @@ There is no raw-path fallback. The reader excludes indexes and arbitrary
 free text. A duplicate ID stops the read until it is reconciled.
 Headings and fields inside HTML comments or fenced code blocks belong to
 the surrounding entry. They never start a record or set its review state.
-An unterminated fence in the deferred ledger also stops the read.
+
+An unclosed fence withholds only the file that contains it: the whole
+deferred ledger, or one artifact. Other records stay available, and search
+and fetch print a warning that names the file, line and record. The `check`
+command reports these problems and duplicate IDs as JSON with a proposed
+fix. It never changes a file. Agents run it at session start and after each
+capture, and ask before applying a fix (RULES §10.7). Never apply the fix
+automatically. Closing a fence too early can turn example text into a live
+record.
 
 The one-shot installer still works without Node. For a project with the same
 beta stamp, explicitly request a repair of the §10.5 instructions. Review

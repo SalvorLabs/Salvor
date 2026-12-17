@@ -9,6 +9,7 @@ thin CLI-specific entrypoints.
 - `../example-project/` — rendered regression fixture for prompt behavior
 - `../CHANGELOG.md` — user-visible protocol history
 - `captures.mjs` — optional Markdown reader for individual artifacts and deferred entries. Keep the installer independent of Node.
+- `context.mjs` — filtered `search` and `fetch`, plus the read-only `check` command behind the RULES §10.7 knowledge check. Problems withhold only the file they affect, except duplicate IDs, which stop every read.
 
 ## Architecture Notes
 - Keep the installer vendor-agnostic and vendor-portable; thin adapter glue must
