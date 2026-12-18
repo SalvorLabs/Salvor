@@ -1,8 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { searchKnowledge, fetchKnowledge, checkKnowledge } from "../../core/context.mjs";
+import { closeFence } from "../../core/captures.mjs";
+
+const script = fileURLToPath(new URL("../../core/context.mjs", import.meta.url));
+const cli = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
 import { project, learning, deferred } from "./fixtures.mjs";
 
 test("only eligible knowledge is searchable or fetchable, including known IDs", t => {
@@ -68,11 +75,18 @@ test("an unclosed fence withholds only the file that contains it and says how to
   const [file, ledger] = problems;
   assert.equal(problems.length, 2);
   assert.deepEqual([file.code, file.path, file.line, file.record], ["unclosed-fence", ".salvor/domain-learnings/open.md", 10, "DL:open"]);
+  assert.deepEqual(file.fix, { afterLine: 12, insert: "~~~~" });
+  assert.equal(file.file, join(realpathSync(root), ".salvor", "domain-learnings", "open.md"));
   assert.deepEqual([ledger.path, ledger.line, ledger.record], [".salvor/DEFERRED_TODOS.md", 14, "deferred:open"]);
-  assert.deepEqual(ledger.fix, { afterLine: 15, insert: "```" });
-  assert.deepEqual(ledger.exposes, [{ id: "deferred:hidden", line: 17, review: "ratified" }]);
-  assert.match(ledger.message, /line 14.*deferred:open.*never closed/);
-  assert.match(ledger.message, /deferred:hidden \(line 17\)/);
+  // The fence closes after the swallowed entry, so the example stays an example.
+  assert.deepEqual(ledger.fix, { afterLine: 22, insert: "```" });
+  assert.deepEqual(ledger.keeps, [{ id: "deferred:hidden", line: 17, review: "ratified", operational: true }]);
+  assert.deepEqual(ledger.exposes, []);
+  const path = join(realpathSync(root), ".salvor", "DEFERRED_TODOS.md");
+  assert.ok(ledger.message.startsWith(`Unterminated code fence at line 14 of ${path}, inside deferred:open.`));
+  assert.ok(ledger.message.includes(`Proposed: close the fence after line 22 of ${path}.`));
+  assert.match(ledger.message, /This keeps deferred:hidden \(line 17, ratified\) inside the example\. If it is a real entry, close the fence before line 17 instead\./);
+  assert.ok(ledger.message.endsWith(`run:\nnode "${script}" fix "${realpathSync(root)}" ".salvor/DEFERRED_TODOS.md" 14 22`));
   assert.equal(checkKnowledge(root).length, 2);
 });
 
@@ -83,13 +97,14 @@ test("duplicate IDs name the ID and every location", t => {
   const [problem] = checkKnowledge(root);
   assert.equal(problem.code, "duplicate-id");
   assert.deepEqual(problem.locations, [".salvor/domain-learnings/a.md", ".salvor/domain-learnings/b.md"]);
-  assert.throws(() => searchKnowledge(root), /Duplicate knowledge ID DL:same in \.salvor\/domain-learnings\/a\.md and/);
+  const dir = join(realpathSync(root), ".salvor", "domain-learnings");
+  assert.deepEqual(problem.files, [join(dir, "a.md"), join(dir, "b.md")]);
+  assert.throws(() => searchKnowledge(root), new RegExp("^Error: Duplicate knowledge ID DL:same in " +
+    join(dir, "a.md").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " and "));
 });
 
 test("the command line reports problems without stack traces", t => {
   const { root, put } = project(t);
-  const cli = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL("../../core/context.mjs", import.meta.url)), ...args, ],
-    { encoding: "utf8" });
   put("domain-learnings/ok.md", learning("ok", "ratified"));
   let run = cli("check", root);
   assert.equal(run.status, 0);
@@ -102,6 +117,15 @@ test("the command line reports problems without stack traces", t => {
   assert.equal(run.status, 0);
   assert.equal(JSON.parse(run.stdout).length, 1);
   assert.match(run.stderr, /^salvor: warning: Unterminated code fence/);
+  run = cli("fix", root, ".salvor/DEFERRED_TODOS.md", "8", "8");
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /^Closed the code fence after line 8 of .*DEFERRED_TODOS\.md\.\nThe health check is clean\. Clear to proceed\.\n$/);
+  assert.match(readFileSync(join(root, ".salvor", "DEFERRED_TODOS.md"), "utf8"), /~~~\n~~~\n$/);
+  run = cli("fix", root, ".salvor/DEFERRED_TODOS.md", "8", "8");
+  assert.equal(run.status, 2);
+  assert.match(run.stderr, /^salvor: The file changed since the check, so nothing was edited\. Run the check again\.\n$/);
+  run = cli("fix", root, "../outside.md", "1", "1");
+  assert.equal(run.status, 2);
   put("domain-learnings/copy.md", learning("ok"));
   run = cli("fetch", root, "DL:ok");
   assert.equal(run.status, 2);
@@ -109,12 +133,39 @@ test("the command line reports problems without stack traces", t => {
   assert.doesNotMatch(run.stderr, /\n\s+at /);
 });
 
-test("a second unclosed fence behind the first is still reported, not thrown", t => {
+test("a proposal that would expose entries warns about each one", t => {
   const { root, put } = project(t);
-  put("domain-learnings/ok.md", learning("ok", "ratified"));
-  put("DEFERRED_TODOS.md", [deferred("open", "unreviewed"), "```", deferred("hidden", "ratified"), "~~~", "x"].join("\n\n"));
+  put("DEFERRED_TODOS.md", [deferred("open", "unreviewed"), "```", deferred("example", "ratified"),
+    deferred("real", "ratified"), deferred("draft", "unreviewed")].join("\n\n"));
+  const [problem] = checkKnowledge(root);
+  assert.equal(problem.fix.afterLine, 15);
+  assert.deepEqual(problem.keeps.map(h => h.id), ["deferred:example"]);
+  assert.deepEqual(problem.exposes, [
+    { id: "deferred:real", line: 17, review: "ratified", operational: true },
+    { id: "deferred:draft", line: 24, review: "unreviewed", operational: false },
+  ]);
+  assert.match(problem.message, /Warning: This would expose deferred:real \(line 17, ratified\) as operational knowledge\. If this entry is part of the example, close the fence after the example instead\./);
+  assert.match(problem.message, /Warning: This would expose deferred:draft \(line 24, unreviewed\) as a separate record\./);
+});
+
+test("the fix closes one fence at a time and the next check reports what remains", t => {
+  const { root, put } = project(t);
+  put("DEFERRED_TODOS.md", [deferred("open", "unreviewed"), "```", deferred("a", "ratified"),
+    deferred("b", "ratified"), "~~~", "x"].join("\n\n"));
   const [problem] = checkKnowledge(root);
   assert.equal(problem.line, 8);
-  assert.deepEqual(problem.exposes, [{ id: "deferred:hidden", line: 10, review: "unknown" }]);
-  assert.deepEqual(searchKnowledge(root).map(r => r.id), ["DL:ok"]);
+  assert.deepEqual(problem.exposes, [{ id: "deferred:b", line: 17, review: "ratified", operational: false }]);
+  closeFence(root, problem.path, problem.line, problem.fix.afterLine);
+  const [next] = checkKnowledge(root);
+  assert.deepEqual([next.line, next.record, next.insert ?? next.fix.insert], [25, "deferred:b", "~~~"]);
+});
+
+test("a path with shell-special characters gets no command", t => {
+  const root = mkdtempSync(join(tmpdir(), "salvor-$HOME-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, ".salvor"));
+  writeFileSync(join(root, ".salvor", "DEFERRED_TODOS.md"), deferred("open", "unreviewed") + "\n\n```\n");
+  const [problem] = checkKnowledge(root);
+  assert.equal(problem.command, null);
+  assert.match(problem.message, /no command is offered\. Close the fence by editing the file\.$/);
 });

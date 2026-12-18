@@ -1,3 +1,21 @@
+## 2026-12-18 — Knowledge check remediation workflow
+
+The reviewer on PR #41 confirmed the parser fix and found that the proposed
+close for their reproduction landed right after the fence opener. Following
+it would have produced an empty code block and exposed the fenced example as
+a ratified record. The proposal now closes after the first entry the fence
+swallowed, which keeps that entry inside the example. Every exposed entry is
+named with its review state and whether it would become operational.
+
+At the operator's request, warnings give the full path to the file and end
+with one `node` command that closes the fence and re-runs the health check.
+The same command works in POSIX shells, PowerShell and cmd. Paths with
+characters that double quotes do not protect get no command. The command
+refuses to edit a file that changed after the check. §10.7 now asks for
+Y/YES or N/NO. Y runs the command and confirms the check is clean. N leaves
+the fix to the operator, and the check repeats the prompt each turn until the
+file is clean.
+
 ## 2026-12-17 — Knowledge check (RULES §10.7)
 
 The first fix for `LF:markdown-record-boundaries` threw on an unclosed fence

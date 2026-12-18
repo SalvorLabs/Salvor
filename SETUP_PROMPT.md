@@ -776,19 +776,26 @@ Unreviewed knowledge is parked, never silently discarded — the same principle 
 ### 10.7 Knowledge check [CORE]
 A code fence that is never closed hides everything after it, so readers cannot tell where its record ends. The
 optional reader finds these problems and duplicate IDs with `node core/context.mjs check <project>`, run from a
-trusted Salvor checkout with Node 22 or later. It names the file, line and record, proposes a fix, and changes
-nothing.
-- **When:** at session start, and after writing any capture (§2, §7). Without Node, read the new entry and confirm
-  each fence is closed by the same character, at least as long as its opener. Fix a problem in an entry you just wrote
-  before continuing.
-- **Gate:** for any other problem, quote its message and ask verbatim:
-  > "Knowledge check found a problem — show the proposed fix? (yes/no)"
-  On `yes`, show the proposed closing line as a diff, and name every entry the fix would expose and its review state.
-  Apply it only after the operator confirms the diff. An exposed entry that claims `Review: ratified` keeps that state
-  only if the operator confirms it was reviewed; otherwise close the fence after it. On `no`, leave the file unchanged
-  and its entries stay withheld.
-- **Never auto-correct.** Closing a fence early can turn example text into a live record, so only the operator decides
-  where a fence ends.
+trusted Salvor checkout with Node 22 or later. It gives the full path to the file, the line and the record, proposes
+where to close the fence, and changes nothing.
+- **When:** at session start, and after writing any capture (§2, §7). While a problem is open, run the check again at
+  the start of every turn. Without Node, read the new entry and confirm each fence is closed by the same character, at
+  least as long as its opener. Fix a problem in an entry you just wrote before continuing.
+- **Show the problem:** quote the message in full. It gives the full path to the file, the proposed closing line, any
+  entry the fix keeps inside the example or would expose, and a terminal command that closes the fence and re-runs the
+  check. Never shorten the path or drop a warning.
+- **Gate:** for an unclosed fence, ask verbatim:
+  > "Do you want Salvor to fix this automatically by running the terminal command above? Type Y or YES to approve and have Salvor fix it and validate the result. Type N or NO to fix it manually."
+- **Y or YES:** run the command exactly as shown. It closes the fence and re-runs the health check. If the check is
+  clean, tell the operator the issue is fixed and it is clear to proceed. If it reports another problem, show it and
+  ask again.
+- **N or NO:** the operator edits the file at the path shown. Do not validate in the same turn. The check runs again
+  at the start of the next turn and repeats the prompt until the file is clean, or until the operator approves the
+  automatic fix.
+- **Never fix without approval.** Run the command only after Y or YES. Closing a fence at the wrong line can turn
+  example text into a live record, so always show the warnings before asking. If the message offers no command, the
+  operator fixes the file by hand.
+- **Duplicate IDs** have no automatic fix. Show every full path and reconcile them through §10.2.
 - **Scope:** an unclosed fence withholds the deferred ledger, or the single artifact that contains it, and other
   records stay available. A duplicate ID still stops every read until it is reconciled (§10.2).
 ```

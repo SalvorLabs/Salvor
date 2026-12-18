@@ -29,12 +29,24 @@ the surrounding entry. They never start a record or set its review state.
 
 An unclosed fence withholds only the file that contains it: the whole
 deferred ledger, or one artifact. Other records stay available, and search
-and fetch print a warning that names the file, line and record. The `check`
-command reports these problems and duplicate IDs as JSON with a proposed
-fix. It never changes a file. Agents run it at session start and after each
-capture, and ask before applying a fix (RULES §10.7). Never apply the fix
-automatically. Closing a fence too early can turn example text into a live
-record.
+and fetch print a warning with the full path to the file, the line and the
+record. The `check` command reports these problems and duplicate IDs as
+JSON and never changes a file.
+
+For an unclosed fence, the warning proposes where to close it. By default
+the fence closes after the first entry it swallowed, so an example stays an
+example. The warning names any entry the fix would expose and whether it
+would become operational knowledge. It ends with a command that closes the
+fence and re-runs the check:
+
+```sh
+node core/context.mjs fix ./example-project .salvor/DEFERRED_TODOS.md 9 14
+```
+
+The command refuses to edit a file that changed after the check. Agents run
+the check at session start and after each capture. They run the command
+only after the operator types Y or YES, then confirm the check is clean
+(RULES §10.7). Duplicate IDs have no automatic fix.
 
 The one-shot installer still works without Node. For a project with the same
 beta stamp, explicitly request a repair of the §10.5 instructions. Review

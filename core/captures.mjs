@@ -1,8 +1,9 @@
 // Markdown is the source of truth. Read each entry separately, including in a
 // multi-entry file. Consumers must never put the entire review queue in context.
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import { lstatSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export const digest = text => "sha256:" + createHash("sha256").update(text).digest("hex");
 export const ledger = ".salvor/DEFERRED_TODOS.md";
@@ -81,32 +82,77 @@ export function scanMarkdown(text) {
 
 const recordHeading = /^###[ \t]+(deferred:[a-z0-9-]+)(?:\s|$)/;
 
-// Describe an unclosed fence so a person can fix it. The fix is a proposal
-// only: closing a fence early can turn example text into a live record, so
-// callers must show it and list what it would expose before anyone applies it.
-function unclosedFence(path, text, scanned, record) {
+const anyHeading = /^#{1,3}[ \t]/;
+// Characters that a double-quoted argument does not protect in every shell.
+const shellSpecial = /["$`%!\r\n]/;
+
+// Describe an unclosed fence so a person can fix it, with the full path and
+// a command that closes it and re-runs the check. By default the fence closes
+// after the first entry it swallowed, which treats that entry as part of the
+// example and exposes nothing. Any entry the proposal would expose is named,
+// with its review state, before anyone applies it.
+function unclosedFence(path, text, scanned, owner, root) {
   const { rows, openLine, fence } = scanned;
-  const hidden = rows.slice(openLine).flatMap((row, i) => {
-    const id = path === ledger && recordHeading.exec(row.line)?.[1];
+  const raw = rows.map(row => row.line);
+  const isLedger = path === ledger;
+  const hidden = isLedger ? raw.slice(openLine).flatMap((line, i) => {
+    const id = recordHeading.exec(line)?.[1];
     return id ? [{ id, line: openLine + 1 + i }] : [];
-  });
-  let afterLine = (hidden[0]?.line ?? rows.length + 1) - 1;
-  while (afterLine > openLine && !rows[afterLine - 1].line.trim()) afterLine--;
-  const fixed = [...rows.slice(0, afterLine).map(r => r.line), fence, ...rows.slice(afterLine).map(r => r.line)].join("\n");
-  let exposed;
-  try {
-    exposed = path === ledger ? deferredEntries(fixed) : [];
-  } catch {
-    exposed = null; // Another unclosed fence follows. Report the first one.
+  }) : [];
+  const nextHeading = after => {
+    const index = raw.findIndex((line, i) => i + 1 > after && anyHeading.test(line));
+    return index < 0 ? raw.length + 1 : index + 1;
+  };
+  let afterLine = (isLedger ? nextHeading(hidden[0]?.line ?? openLine) : raw.length + 1) - 1;
+  while (afterLine > openLine && !raw[afterLine - 1].trim()) afterLine--;
+  const describe = ({ id, line }) => {
+    const row = record(ledger, raw.slice(line - 1, nextHeading(line) - 1).join("\n"), 0, id);
+    return { id, line, review: row?.fields.review ?? "none", operational: Boolean(row && eligible(row)) };
+  };
+  const keeps = hidden.filter(h => h.line <= afterLine).map(describe);
+  const exposes = hidden.filter(h => h.line > afterLine).map(describe);
+  const file = root ? join(root, ...path.split("/")) : path;
+  const args = root && [fileURLToPath(new URL("./context.mjs", import.meta.url)), root, path];
+  // A trailing backslash would escape the closing quote on Windows.
+  const command = args && !args.some(arg => shellSpecial.test(arg) || arg.endsWith("\\"))
+    ? `node "${args[0]}" fix "${args[1]}" "${args[2]}" ${openLine} ${afterLine}` : null;
+  const label = h => `${h.id} (line ${h.line}, ${h.review})`;
+  const message = [
+    `Unterminated code fence at line ${openLine} of ${file}${owner ? `, inside ${owner}` : ""}. ` +
+      (isLedger ? "Every deferred entry is withheld" : "This record is withheld") + " until it is fixed.",
+    `Proposed: close the fence after line ${afterLine} of ${file}.`,
+    ...keeps.map(h => `This keeps ${label(h)} inside the example. ` +
+      `If it is a real entry, close the fence before line ${h.line} instead.`),
+    ...exposes.map(h => `Warning: This would expose ${label(h)} ` +
+      `${h.operational ? "as operational knowledge" : "as a separate record"}. ` +
+      "If this entry is part of the example, close the fence after the example instead."),
+    command ? `To close the fence and re-run the health check, run:\n${command}`
+      : root ? "The path contains shell-special characters, so no command is offered. Close the fence by editing the file." : null,
+  ].filter(Boolean).join("\n\n");
+  return { code: "unclosed-fence", path, file, line: openLine, record: owner, message,
+    fix: { afterLine, insert: fence }, keeps, exposes, command };
+}
+
+// Apply a proposed fix: insert the closing fence after afterLine. Refuses if
+// the file no longer has an unclosed fence opened at openLine, so a stale
+// command never edits a file that changed after the check.
+export function closeFence(root, path, openLine, afterLine) {
+  if (path !== ledger && !/^\.salvor\/(?:decisions|domain-learnings|postmortems)\/[^/]+\.md$/i.test(path)) {
+    throw new Error("Expected a knowledge file under .salvor/");
   }
-  const exposes = hidden.map(({ id, line }) =>
-    ({ id, line, review: exposed ? exposed.find(e => e.id === id)?.fields.review ?? "none" : "unknown" }));
-  const where = path + " line " + openLine + (record ? " in " + record : "");
-  const message = "Unterminated code fence at " + where + ": the fence is never closed. " +
-    (path === ledger ? "Every deferred entry is withheld" : "This record is withheld") + " until it is fixed. " +
-    (hidden.length ? "Entries inside the open fence: " + hidden.map(h => h.id + " (line " + h.line + ")").join(", ") + ". " : "") +
-    "Add a closing " + fence + " line where the example ends. Proposed: after line " + afterLine + ".";
-  return { code: "unclosed-fence", path, line: openLine, record, message, fix: { afterLine, insert: fence }, exposes };
+  const text = readText(root, path);
+  if (text === null) throw new Error("No such file: " + join(realpathSync(root), ...path.split("/")));
+  const scanned = scanMarkdown(text);
+  if (!scanned.unterminated || scanned.openLine !== openLine || !Number.isInteger(afterLine) ||
+      afterLine < openLine || afterLine > scanned.rows.length) {
+    throw new Error("The file changed since the check, so nothing was edited. Run the check again.");
+  }
+  const eol = /\r\n/.test(text) ? "\r\n" : "\n";
+  const next = scanned.rows[afterLine];
+  const updated = next ? text.slice(0, next.start) + scanned.fence + eol + text.slice(next.start)
+    : text + eol + scanned.fence + eol;
+  writeFileSync(projectPath(root, path), updated);
+  return join(realpathSync(root), ...path.split("/"));
 }
 
 const lineOf = (text, offset) => lines(text.slice(0, offset)).length;
@@ -156,6 +202,19 @@ function record(path, text, offset = 0, entryId) {
   return { id, path, text, fields, offset, reviewLine, pending, ratified, valid, live: Boolean(live), agent };
 }
 
+// Operational eligibility. Search, fetch and the fix preview share this rule.
+export function eligible(row) {
+  if (!row.live) return false;
+  if (row.agent) return row.ratified;
+  const f = row.fields;
+  if (f.review || f["ratified-by"]) return false;
+  if (f["contributed-by"] === "operator-approved") return true;
+  // Older, human-gated records predate provenance. Never treat a broken
+  // agent header, an ambiguous stub or a proposal as a legacy approval.
+  return !f["contributed-by"] && Boolean(f.subject && (f.claim || f.what)) &&
+    !/[-_]AGENT[-_]|provisional|\(prov\)|proposed by agent|unreviewed/i.test(row.path + "\n" + row.text);
+}
+
 export function deferredEntries(text) {
   // Preserve offsets in the original file, including CRLFs and commented templates.
   // Headings in comments or fenced examples belong to the surrounding record.
@@ -176,6 +235,7 @@ export function deferredEntries(text) {
 // Read every record and report problems instead of throwing. An unclosed
 // fence withholds only the file that contains it; other records stay usable.
 export function inspectKnowledge(root) {
+  const base = realpathSync(root);
   const entries = [];
   const problems = [];
   for (const folder of Object.keys(folders)) {
@@ -187,7 +247,7 @@ export function inspectKnowledge(root) {
       const text = readText(root, path);
       const row = record(path, text);
       const scanned = scanMarkdown(text);
-      if (scanned.unterminated) problems.push(unclosedFence(path, text, scanned, row?.id));
+      if (scanned.unterminated) problems.push(unclosedFence(path, text, scanned, row?.id, base));
       if (row) entries.push(row);
     }
   }
@@ -199,15 +259,16 @@ export function inspectKnowledge(root) {
     const scanned = scanMarkdown(text);
     const owner = scanned.rows.slice(0, scanned.openLine - 1)
       .filter(r => !r.fenced && recordHeading.test(r.visible)).at(-1);
-    problems.push(unclosedFence(ledger, text, scanned, owner && recordHeading.exec(owner.visible)[1]));
+    problems.push(unclosedFence(ledger, text, scanned, owner && recordHeading.exec(owner.visible)[1], base));
   }
   const seen = new Map();
   for (const entry of entries) seen.set(entry.id, [...(seen.get(entry.id) ?? []), entry]);
   for (const [id, copies] of seen) {
     if (copies.length < 2) continue;
     const locations = copies.map(e => e.path + (e.line ? " line " + e.line : ""));
-    problems.push({ code: "duplicate-id", id, locations,
-      message: "Duplicate knowledge ID " + id + " in " + locations.join(" and ") +
+    const files = copies.map(e => (e.line ? `line ${e.line} of ` : "") + join(base, ...e.path.split("/")));
+    problems.push({ code: "duplicate-id", id, locations, files,
+      message: "Duplicate knowledge ID " + id + " in " + files.join(" and ") +
         ". Keep one copy, or give one a new slug, then reconcile (RULES §10.2). Reads stop until it is fixed." });
   }
   return { entries, problems };

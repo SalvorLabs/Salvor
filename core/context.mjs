@@ -1,18 +1,6 @@
 // Operational read boundary for structured records, separate from human review.
 import { pathToFileURL } from "node:url";
-import { inspectKnowledge, readRecords } from "./captures.mjs";
-
-function eligible(row) {
-  if (!row.live) return false;
-  if (row.agent) return row.ratified;
-  const f = row.fields;
-  if (f.review || f["ratified-by"]) return false;
-  if (f["contributed-by"] === "operator-approved") return true;
-  // Older, human-gated records predate provenance. Never treat a broken
-  // agent header, an ambiguous stub or a proposal as a legacy approval.
-  return !f["contributed-by"] && Boolean(f.subject && (f.claim || f.what)) &&
-    !/[-_]AGENT[-_]|provisional|\(prov\)|proposed by agent|unreviewed/i.test(row.path + "\n" + row.text);
-}
+import { closeFence, eligible, inspectKnowledge, readRecords } from "./captures.mjs";
 
 function operational(root, problems) {
   return readRecords(root, problems).filter(eligible);
@@ -38,10 +26,26 @@ export function fetchKnowledge(root, id, problems = []) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [, , command, root, value] = process.argv;
   try {
-    if (!root || !["search", "fetch", "check"].includes(command) || (command === "fetch" && !value)) {
-      throw new Error("Usage: node core/context.mjs search PROJECT [QUERY] | fetch PROJECT ID | check PROJECT");
+    const usage = "Usage: node core/context.mjs search PROJECT [QUERY] | fetch PROJECT ID | check PROJECT" +
+      " | fix PROJECT FILE OPEN_LINE AFTER_LINE";
+    if (!root || !["search", "fetch", "check", "fix"].includes(command) || (command === "fetch" && !value) ||
+        (command === "fix" && process.argv.length !== 7)) {
+      throw new Error(usage);
     }
-    if (command === "check") {
+    if (command === "fix") {
+      // Close the fence, then re-run the health check so the result is confirmed.
+      const [openLine, afterLine] = process.argv.slice(5).map(Number);
+      const file = closeFence(root, value, openLine, afterLine);
+      console.log(`Closed the code fence after line ${afterLine} of ${file}.`);
+      const problems = checkKnowledge(root);
+      if (problems.length) {
+        console.log(`\nThe health check still found ${problems.length} problem(s):`);
+        for (const problem of problems) console.log("\n" + problem.message);
+        process.exitCode = 1;
+      } else {
+        console.log("The health check is clean. Clear to proceed.");
+      }
+    } else if (command === "check") {
       const problems = checkKnowledge(root);
       console.log(JSON.stringify({ ok: !problems.length, problems }));
       if (problems.length) process.exitCode = 1;

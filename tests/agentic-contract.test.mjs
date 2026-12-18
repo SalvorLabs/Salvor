@@ -122,15 +122,20 @@ test("Step 4 ground rule forbids ungated durable writes unless the operator opte
   );
 });
 
-test("§10.7 knowledge check: startup and post-capture, gated fix, never auto-correct", () => {
+test("§10.7 knowledge check: full path, Y/N gate, validated fix, never without approval", () => {
   for (const [file, doc] of protocolSurfaces) {
     const f = doc.replace(/\s+/g, " ").replace(/> /g, "");
     assert.match(doc, /### 10\.7 Knowledge check \[CORE\]/, file);
     assert.match(f, /node core\/context\.mjs check <project>/, file);
     assert.match(f, /at session start, and after writing any capture \(§2, §7\)/i, file);
-    assert.match(f, /"Knowledge check found a problem — show the proposed fix\? \(yes\/no\)"/, file);
-    assert.match(f, /Never auto-correct/, file);
-    assert.match(f, /name every entry the fix would expose and its review state/i, file);
+    assert.match(f, /run the check again at the start of every turn/i, file);
+    assert.match(f, /full path to the file/i, file);
+    assert.match(f, /Never shorten the path or drop a warning/, file);
+    assert.match(f, /"Do you want Salvor to fix this automatically by running the terminal command above\? Type Y or YES to approve and have Salvor fix it and validate the result\. Type N or NO to fix it manually\."/, file);
+    assert.match(f, /re-runs the health check\. If the check is clean, tell the operator the issue is fixed and it is clear to proceed/, file);
+    assert.match(f, /Do not validate in the same turn/, file);
+    assert.match(f, /repeats the prompt until the file is clean, or until the operator approves the automatic fix/, file);
+    assert.match(f, /Never fix without approval\.\*\* Run the command only after Y or YES/, file);
     assert.match(f, /other records stay available/i, file);
     assert.match(f, /Confirm every code fence in the entry is closed, then run the §10\.7 knowledge check/, file);
   }
