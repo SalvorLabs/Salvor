@@ -13,6 +13,15 @@ Out-of-scope findings intentionally not addressed when they surfaced: real, but 
 - **Why deferred**: <why it was safe to skip now>
 -->
 
+### deferred:one-file-per-deferred-entry — Store each deferred finding in its own file
+- **Subject**: core, review-boundary, captures, deferred-ledger
+- **Where**: `.salvor/DEFERRED_TODOS.md`, `core/captures.mjs`, RULES §7 and §10.7
+- **What**: The deferred ledger is the only file that holds many records. One unclosed code fence or other structural mistake withholds every deferred finding until someone fixes it. Decisions and domain learnings already use one file per record, which limits the same mistake to one record.
+- **Severity**: Medium
+- **Suggested fix**: Move each entry to `.salvor/deferred/<slug>.md` with the same ID and header, keep `DEFERRED_TODOS.md` as an index of IDs, and migrate existing ledgers with an itemized, operator-approved upgrade step.
+- **Why deferred**: It changes the protocol layout, the installer, the example project and every existing ledger. The §10.7 knowledge check covers the immediate risk.
+- **Contributed-by**: operator-approved
+
 ## How This File Is Maintained
 
 1. When an entry is fixed, delete it and reference the stable slug ID in the fixing commit (`closes deferred:<slug>`).

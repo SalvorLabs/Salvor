@@ -1,3 +1,68 @@
+## 2026-12-18 — Knowledge check remediation workflow
+
+The reviewer on PR #41 confirmed the parser fix and found that the proposed
+close for their reproduction landed right after the fence opener. Following
+it would have produced an empty code block and exposed the fenced example as
+a ratified record. The proposal now closes after the first entry the fence
+swallowed, which keeps that entry inside the example. Every exposed entry is
+named with its review state and whether it would become operational.
+
+At the operator's request, warnings give the full path to the file and end
+with one `node` command that closes the fence and re-runs the health check.
+The same command works in POSIX shells, PowerShell and cmd. Paths with
+characters that double quotes do not protect get no command. The command
+refuses to edit a file that changed after the check.
+
+§10.7 asks in two steps. First the agent says which knowledge is unavailable
+until the fix and asks whether to fix it now. On no, work continues with the
+gap and the check runs again next session. On yes, the agent shows the full
+warning and asks Y/YES or N/NO. Y runs the command and confirms the check is
+clean. N repeats the manual steps: the full path, the line to add, and the
+`check` command that confirms the fix. No restart is needed, because the
+reader rereads files on every call. `check` prints text for people by default
+and JSON with `--json`.
+
+## 2026-12-17 — Knowledge check (RULES §10.7)
+
+The first fix for `LF:markdown-record-boundaries` threw on an unclosed fence
+in the deferred ledger. That stopped every search and fetch with a bare stack
+trace, and it contradicted §10.5, which says to withhold a mixed file that
+cannot be separated safely. Now an unclosed fence withholds only the ledger,
+or the single artifact that contains it. Search and fetch warn on stderr. The
+new read-only `check` command reports unclosed fences and duplicate IDs as
+JSON with the file, line, record, a proposed closing line and the entries the
+fix would expose. Duplicate IDs still stop every read, but the message now
+names the ID and each location.
+
+§10.7 runs the check at session start and after each capture, and asks before
+showing a fix. Auto-correct is ruled out because closing a fence before the
+next heading can turn example text into a live record. An exposed entry that
+claims `Review: ratified` keeps that state only if the operator confirms it
+was reviewed. A custom closing marker was considered and rejected: renderers
+would still close at the standard fence, so the parser and reviewer would
+disagree again. Moving deferred entries to one file each is logged as
+`deferred:one-file-per-deferred-entry`.
+
+## 2026-12-17 — LF:markdown-record-boundaries
+
+Review of PR #41 found that a heading inside a fenced example split an
+unreviewed deferred entry, so the example became a ratified record. The reader
+now scans comments and fences together, and fenced or commented lines never
+start a record or set metadata. An unterminated fence stops the ledger read.
+Fence closers follow CommonMark strictly while openers are accepted liberally,
+so disagreements hide text instead of creating records. PRs #42 and #43 share
+the parser and need the same change. Seven regression tests cover the reported
+case and its variants. Source: `LF:markdown-record-boundaries`.
+
+## 2026-12-15 — Provisional capture lifecycle
+
+The optional Node helpers read the same Markdown as §10.5. A deferred entry
+is one record even when several share a file. Only the leading structured
+fields determine review state. The parser rejects ambiguous state and duplicate
+IDs. The installer remains self-contained. Run `npm run test:contract` for the
+lifecycle checks alongside the protocol and example checks. Integration assigns
+the pending component builds.
+
 ## 2026-09-20 — Canonical `$SALVOR` authenticity identity
 
 The operator supplied the exact post-launch identity for Salvor's supporting

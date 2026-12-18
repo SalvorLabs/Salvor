@@ -488,11 +488,10 @@ gate is Salvor's defining move. An **experimental, off-by-default** mode
 (`AGENT_CAPTURE = provisional`, [`RULES.md`](../RULES.md) §10.5) lets agents capture
 learnings, failures, and deferred findings autonomously for workflows where
 nobody is present to answer a gate (overnight runs, subagent fleets). The
-protection moves rather than disappears: agent contributions are explicitly
-flagged (provenance headers + a commit trailer), treated by every vendor's
-agent as hypothesis rather than truth, unable to override ratified knowledge
-or modify [`RULES.md`](../RULES.md), and queued for your item-by-item ratification via the
-recurring Brain Audit. Rejected or stale ones are parked in
+[review boundary](REVIEW_BOUNDARY.md) keeps pending knowledge out of agent
+planning, inference and operational retrieval. The recurring Brain Audit
+presents these captures for human review, one at a time. Agents cannot
+modify [`RULES.md`](../RULES.md). Rejected or stale ones are parked in
 `.salvor/archive/` (never silently deleted). Nothing becomes canonical
 without a human saying yes — the yes just happens after the write instead of
 before it.

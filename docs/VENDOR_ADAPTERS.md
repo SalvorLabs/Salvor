@@ -17,6 +17,9 @@ LLM CLI without locking the project brain to one vendor.
   repository's existing version source or creates a minimal project-history
   artifact without per-component counters. Any capable agent told to read
   `RULES.md` can follow the protocols.
+- **Enforce the review boundary before loading content.** Keep pending claims
+  out of vendor context, indexing, L1 and memory mirrors. Separate the human
+  review surface from operational tools. See [review boundary](REVIEW_BOUNDARY.md).
 - **enhanced mode optionally adds Serena + GitNexus.** They are OPTIONAL enhanced
   integrations, not constituent requirements of Salvor Core. Serena memories
   (`.serena/memories/`) are an OPTIONAL retrieval aid; GitNexus's index is

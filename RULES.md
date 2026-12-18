@@ -117,7 +117,7 @@ This is the third capture class: **Deferred Finding**. When work surfaces an unr
 
 > "Log this to .salvor/DEFERRED_TODOS.md? (yes/no)"
 
-Bundle only findings that emerge together. On `yes`, read the ledger and deduplicate by subject first. If new, record it under a self-allocating slug ID (`### deferred:<kebab-slug> — <short title>`; never a sequential number, §10.1) with subject tags, location, issue, six-month severity, suggested fix, and reason deferred. Do not derail the current task. When fixed, delete the entry and reference the stable ID in the fixing commit (`closes deferred:<slug>`).
+Bundle only findings that emerge together. On `yes`, read the ledger and deduplicate by subject first. If new, record it under a self-allocating slug ID (`### deferred:<kebab-slug> — <short title>`; never a sequential number, §10.1) with subject tags, location, issue, six-month severity, suggested fix, and reason deferred. Confirm every code fence in the entry is closed, then run the §10.7 knowledge check. Do not derail the current task. When fixed, delete the entry and reference the stable ID in the fixing commit (`closes deferred:<slug>`).
 
 ## 8. Memory layers & canonical ownership [CORE]
 
@@ -186,16 +186,18 @@ Reconcile only sees what a merge brings in; duplicates also accrete on a single 
 
 **Config: `AGENT_CAPTURE = off`** (operator-tunable: `off` | `provisional`). **Beta feature under active calibration** — graduation criteria are tracked publicly (see CONTRIBUTING). When `off` (the default), nothing changes: ALL durable capture remains user-gated per §2/§7, and agents never write durable knowledge without the verbatim prompt.
 
+The review boundary below applies to existing captures under either setting.
+
 When the operator sets `provisional`:
 
 - **Trust tier.** Agents may create durable artifacts without the per-item gate, but every such artifact enters a visibly lower trust tier. Its structured header carries two extra provenance fields: `Contributed-by: agent — <vendor/model>, <date>` and `Review: unreviewed`. Human-gated captures carry `Contributed-by: operator-approved` and no `Review:` field (the capture gate itself is the ratification). Provenance is plain Markdown data — it must survive any vendor switch and never rely on vendor-specific state.
 - **Per-class policy.** Allowed provisionally: **Deferred Findings**, **Domain Learnings**, and **Learned Failures** — with the `Claim:` and evidence content mandatory (no evidence, no capture). **Design Decisions:** agents may only file proposals (`Review: proposed`); a `DEC:` never becomes governing rationale without human ratification. **RULES changes: never agentic** (§10.2 governance), under any setting.
-- **Consumption rule (all vendors).** Treat `Review: unreviewed` knowledge as *hypothesis, not invariant*: cite its provenance when acting on it, never let it relax a rule, and never let it override ratified knowledge. An unreviewed↔ratified contradiction resolves automatically in favor of the ratified entry pending review — no operator interrupt.
-- **L1 marking.** Any L1 shorthand derived from unreviewed knowledge carries a `(prov)` tag until ratification. L1 is auto-loaded context; it must never launder provisional claims into apparent truth.
+- **Review boundary (all vendors, even if capture is later disabled).** An agent contribution is review-only until a human ratifies it. Keep `Review: unreviewed` and `Review: proposed` claims, titles, evidence and summaries out of planning, inference, recommendations, search results, direct fetch and operational context. Defer leaves that boundary in place. Reject, archive, supersession, missing or ambiguous agent review state all deny use. Only the dedicated human review workflow may inspect pending content.
+- **Before loading context.** Filter each artifact and each deferred entry by its current header before ranking, counting, quoting or following links. Never copy pending content into L1, reference files, registry summaries, embeddings or caches. Keep review indexes to opaque IDs and states. Withhold stale derived text (including old `(prov)` lines), invalidate stale indexes and rebuild only from eligible sources. If a mixed file cannot be separated safely, withhold it. Previously operator-approved knowledge keeps its existing eligibility.
 - **Commit trailer.** Commits introducing agent contributions carry the trailer `Salvor-Contribution: agent`. Header and trailer must agree — a mismatch is an audit red flag.
 - **Ratification.** The Brain Audit (§10.3) enumerates every `Review: unreviewed` / `Review: proposed` artifact by scanning headers (no separate ledger — derived, conflict-free) and presents each through the §10.4 classification with the verbatim gate:
   > "Ratify this agent contribution? (yes / no / archive)"
-  `yes` → `Review: ratified`, drop the L1 `(prov)` tags; `no` → one-line redirect stub stays in place, full content moves to the archive (§10.6); `archive` → moved untouched for later review. Review each item individually — bulk ratification defeats the tier.
+  `yes` → `Review: ratified`, rebuild relevant L1 text from the reviewed source; `no` → one-line redirect stub stays in place, full content moves to the archive (§10.6); `archive` → moved untouched for later review. Review each item individually — bulk ratification defeats the tier.
 
 ### 10.6 [EXPERIMENTAL] Archive — `.salvor/archive/`
 
@@ -208,3 +210,19 @@ Unreviewed knowledge is parked, never silently discarded — the same principle 
 - **Load rule:** agents never read `.salvor/archive/` unless explicitly instructed (same contract as L2). The archive optimizes attention, not disk — git history retains everything regardless.
 - **Un-archive:** late ratification moves the artifact back and flips `Review:`; references never dangled because the ID persisted.
 - **Offloading** (e.g. object storage) is out of core scope — community integrations welcome; Salvor itself installs no hooks.
+
+### 10.7 Knowledge check [CORE]
+
+A code fence that is never closed hides everything after it, so readers cannot tell where its record ends. The optional reader finds these problems and duplicate IDs with `node core/context.mjs check <project>`, run from a trusted Salvor checkout with Node 22 or later. Each problem gives the full path to the file, the knowledge that is unavailable until it is fixed, where to close the fence, a command that fixes it automatically and steps to fix it by hand. The check changes nothing.
+
+- **When:** at session start, and after writing any capture (§2, §7). Without Node, read the new entry and confirm each fence is closed by the same character, at least as long as its opener. Fix a problem in an entry you just wrote before continuing.
+- **Step 1, scope:** quote the first lines of the problem, which name the file and the knowledge that is unavailable, and ask verbatim:
+  > "Knowledge check found a problem. The knowledge listed above is unavailable for processing until it is fixed. Do you want to fix it now? (yes/no)"
+- **No:** continue with the gap. Never use the withheld knowledge, remind the operator it is missing when it matters, and run the check again at the next session start.
+- **Yes, step 2, fix:** quote the full message: the full path to the file, the proposed closing line, every entry the fix keeps inside the example or would expose, the fix command and the manual steps. Never shorten the path or drop a warning. Then ask verbatim:
+  > "Do you want Salvor to fix this automatically by running the terminal command above? Type Y or YES to approve and have Salvor fix it and validate the result. Type N or NO to fix it manually."
+- **Y or YES:** run the command exactly as shown. It closes the fence, re-runs the knowledge check and reports the result. If the check is clean, tell the operator the issue is fixed and it is clear to proceed. If another problem remains, start again at step 1 for it.
+- **N or NO:** repeat the manual steps from the message: the full path to open, the line to add and where, and how to confirm the fix. No restart is needed. When the operator says the edit is done, or at the start of the next turn, run the check again and report whether the fix worked. Repeat the steps until the file is clean or the operator approves the automatic fix.
+- **Never fix without approval.** Run the command only after Y or YES. Closing a fence at the wrong line can turn example text into a live record, so always show the warnings before asking. If the message offers no command, the operator fixes the file by hand.
+- **Duplicate IDs** stop every read, so there is no option to continue with the gap and no automatic fix. Show every full path and reconcile them through §10.2.
+- **Scope:** an unclosed fence withholds the deferred ledger, or the single artifact that contains it, and other records stay available. A duplicate ID still stops every read until it is reconciled (§10.2).

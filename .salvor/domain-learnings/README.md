@@ -28,3 +28,4 @@ Categories may be extended when needed:
 | Date | ID | File | Category | Subject | One-line takeaway |
 |------|----|------|----------|---------|-------------------|
 | 2026-07-28 | LF:rendered-pixel-alignment | [`2026-07-28-LF-RENDERED_PIXEL_ALIGNMENT.md`](2026-07-28-LF-RENDERED_PIXEL_ALIGNMENT.md) | LF | site, visual-alignment, playwright | Box geometry falsified as alignment proof; gate on DPR-aware rendered ink, deltas ≤1 CSS px across six viewports. |
+| 2026-12-17 | LF:markdown-record-boundaries | [`2026-12-17-LF-MARKDOWN_RECORD_BOUNDARIES.md`](2026-12-17-LF-MARKDOWN_RECORD_BOUNDARIES.md) | LF | core, review-boundary, markdown-parsing, security | Raw-text heading regex let a fenced example become a ratified record; parse fences and comments, fail closed. |

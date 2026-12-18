@@ -32,7 +32,7 @@ without a memory migration.
    recurring Brain Audit (3-day default) sweeps for semantic duplicates and
    contradictions. Exactly one `Status: live` entry per contested claim.
    EXPERIMENTAL tier (§10.5–§10.6, default OFF): agentic provisional capture
-   with provenance headers + human ratification, and the never-discard
+   with pending content confined to review, human ratification and the never-discard
    `.salvor/archive/`.
 
 ## Canonical Public Sources
@@ -70,6 +70,23 @@ preserve exact geometry and uniform scaling. The outlined SALVOR wordmark
 remains separately canonical and unchanged.
 
 ## Learned Failures (LF:)
+
+### LF:markdown-record-boundaries (2026-12-17)
+
+- **ID:** LF:markdown-record-boundaries
+- **Subject:** core, review-boundary, markdown-parsing, security, captures
+- **Claim:** Code that derives record boundaries or review state from Markdown must ignore fenced code and comments, and any disagreement with the rendered view must hide text, never create a record.
+- **Evidence date:** 2026-12-17
+- **Contributed-by:** operator-approved
+- **Status:** live
+
+Headings and fields inside fenced code or HTML comments belong to the
+surrounding record. Any feature that turns Markdown into trust or eligibility
+decisions reuses `scanMarkdown` in `core/captures.mjs` instead of a new regex,
+fails closed on ambiguity and tests embedded examples that carry review
+metadata. This rule exists because a fenced example inside an unreviewed
+deferred entry became a separate ratified record in PR #41. See
+`.salvor/domain-learnings/2026-12-17-LF-MARKDOWN_RECORD_BOUNDARIES.md`.
 
 ### LF:rendered-pixel-alignment (2026-07-28)
 

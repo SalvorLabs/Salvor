@@ -125,8 +125,8 @@ Salvor's defining move: the agent **notices** knowledge worth keeping and,
 in the default mode, **asks you, verbatim, before ratifying it as durable
 project knowledge**. Routine L1/L2 operational state updates are maintained
 automatically as working memory. The experimental provisional mode described
-later may write explicitly unreviewed captures, but they do not become
-authoritative without human ratification.
+later may write explicitly unreviewed captures. They stay out of agent context
+until a human ratifies them.
 
 | Capture class | What it preserves | The agent asks… | Lands in |
 |---|---|---|---|
@@ -389,9 +389,12 @@ Deferred Findings autonomously — useful for overnight runs and subagent
 fleets — but everything they write is explicitly identifiable
 (`Contributed-by: agent — <vendor/model>` provenance headers, a
 `Salvor-Contribution: agent` commit trailer) and enters a visibly lower trust
-tier (`Review: unreviewed`): treated by every agent as hypothesis rather than
-invariant, unable to override ratified knowledge or touch [`RULES.md`](./RULES.md), and
-surfaced item-by-item for human ratification by the recurring Brain Audit.
+tier (`Review: unreviewed`). The recurring Brain Audit presents each capture
+for human review. Until ratification, exclude it from planning, inference,
+search, fetch, summaries and L1. This also covers proposals and deferred
+reviews, even after capture is switched off. Agents cannot change [`RULES.md`](./RULES.md).
+The optional [context reader](./core/context.mjs) filters Markdown records
+before searching or fetching them. See [usage and limits](./docs/REVIEW_BOUNDARY.md).
 Nothing is ever silently discarded — rejected or aged-out contributions move
 to `.salvor/archive/` (default 90 days, tunable), which agents never load.
 It is **off by default**, vendor-agnostic like everything else (the trust

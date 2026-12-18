@@ -54,13 +54,18 @@ test("per-class policy: DL/LF/deferred provisional, DEC proposal-only, RULES nev
   }
 });
 
-test("consumption rule: hypothesis not invariant; ratified always wins", () => {
+test("review-only captures never enter operational context, even with capture off", () => {
   for (const [file, doc] of protocolSurfaces) {
     const f = doc.replace(/\s+/g, " ");
-    assert.match(f, /hypothesis, not invariant/i, file);
-    assert.match(f, /never let it relax a rule/i, file);
-    assert.match(f, /resolves automatically in favor of the ratified entry/i, file);
-    assert.match(f, /\(prov\)/, file);
+    assert.match(f, /review-only until a human ratifies it/i, file);
+    assert.match(f, /out of planning, inference, recommendations, search results, direct fetch/i, file);
+    assert.match(f, /Never copy pending content into L1/i, file);
+    assert.match(f, /each deferred entry by its current header before ranking/i, file);
+    assert.match(f, /existing captures under either setting/i, file);
+    assert.doesNotMatch(f, /hypothesis[-, ]+not[- ]invariant|drop the L1 `\(prov\)` tags/i, file);
+  }
+  for (const p of ["README.md", "docs/FAQ.md", "docs/ARCHITECTURE.md", "docs/VENDOR_ADAPTERS.md"]) {
+    assert.doesNotMatch(flat(p), /as hypothesis rather than|hypothesis-not-invariant/i, p);
   }
 });
 
@@ -115,4 +120,24 @@ test("Step 4 ground rule forbids ungated durable writes unless the operator opte
     flat("SETUP_PROMPT.md"),
     /never write durable knowledge without the capture gate unless the operator explicitly set `AGENT_CAPTURE = provisional`/i,
   );
+});
+
+test("§10.7 knowledge check: scope first, then Y/N fix with full path and manual steps", () => {
+  for (const [file, doc] of protocolSurfaces) {
+    const f = doc.replace(/\s+/g, " ").replace(/> /g, "");
+    assert.match(doc, /### 10\.7 Knowledge check \[CORE\]/, file);
+    assert.match(f, /node core\/context\.mjs check <project>/, file);
+    assert.match(f, /at session start, and after writing any capture \(§2, §7\)/i, file);
+    assert.match(f, /"Knowledge check found a problem\. The knowledge listed above is unavailable for processing until it is fixed\. Do you want to fix it now\? \(yes\/no\)"/, file);
+    assert.match(f, /continue with the gap\. Never use the withheld knowledge/, file);
+    assert.match(f, /full path to the file/i, file);
+    assert.match(f, /Never shorten the path or drop a warning/, file);
+    assert.match(f, /"Do you want Salvor to fix this automatically by running the terminal command above\? Type Y or YES to approve and have Salvor fix it and validate the result\. Type N or NO to fix it manually\."/, file);
+    assert.match(f, /re-runs the knowledge check and reports the result\. If the check is clean, tell the operator the issue is fixed and it is clear to proceed/, file);
+    assert.match(f, /repeat the manual steps from the message: the full path to open, the line to add and where, and how to confirm the fix\. No restart is needed/, file);
+    assert.match(f, /Repeat the steps until the file is clean or the operator approves the automatic fix/, file);
+    assert.match(f, /Never fix without approval\.\*\* Run the command only after Y or YES/, file);
+    assert.match(f, /other records stay available/i, file);
+    assert.match(f, /Confirm every code fence in the entry is closed, then run the §10\.7 knowledge check/, file);
+  }
 });
