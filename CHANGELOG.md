@@ -61,7 +61,9 @@ versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   check runs at session start and after each capture. It proposes a closing
   line that keeps examples inside the fence, warns about any entry the fix
   would expose, and offers a `fix` command that closes the fence and re-runs
-  the check after the operator types Y or YES.
+  the check after the operator types Y or YES. Agents first say which
+  knowledge is unavailable and ask whether to fix it now. Choosing a manual
+  fix shows the full path, the line to add and how to confirm it.
 
 ## [1.0.0-beta] — 2026-08-06
 

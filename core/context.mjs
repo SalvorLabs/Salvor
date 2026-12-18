@@ -23,10 +23,16 @@ export function fetchKnowledge(root, id, problems = []) {
   return operational(root, problems).find(r => r.id === id)?.text ?? null;
 }
 
+function report(problems) {
+  if (!problems.length) return "The knowledge check is clean.";
+  const count = problems.length === 1 ? "1 problem" : problems.length + " problems";
+  return `The knowledge check found ${count}.\n\n` + problems.map(p => p.message).join("\n\n---\n\n");
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [, , command, root, value] = process.argv;
   try {
-    const usage = "Usage: node core/context.mjs search PROJECT [QUERY] | fetch PROJECT ID | check PROJECT" +
+    const usage = "Usage: node core/context.mjs search PROJECT [QUERY] | fetch PROJECT ID | check PROJECT [--json]" +
       " | fix PROJECT FILE OPEN_LINE AFTER_LINE";
     if (!root || !["search", "fetch", "check", "fix"].includes(command) || (command === "fetch" && !value) ||
         (command === "fix" && process.argv.length !== 7)) {
@@ -39,15 +45,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log(`Closed the code fence after line ${afterLine} of ${file}.`);
       const problems = checkKnowledge(root);
       if (problems.length) {
-        console.log(`\nThe health check still found ${problems.length} problem(s):`);
-        for (const problem of problems) console.log("\n" + problem.message);
+        console.log(report(problems));
         process.exitCode = 1;
       } else {
-        console.log("The health check is clean. Clear to proceed.");
+        console.log("The knowledge check is clean. Clear to proceed.");
       }
     } else if (command === "check") {
+      // Text for people by default; agents may ask for JSON.
       const problems = checkKnowledge(root);
-      console.log(JSON.stringify({ ok: !problems.length, problems }));
+      console.log(value === "--json" ? JSON.stringify({ ok: !problems.length, problems }) : report(problems));
       if (problems.length) process.exitCode = 1;
     } else {
       const problems = [];

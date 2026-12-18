@@ -83,6 +83,7 @@ export function scanMarkdown(text) {
 const recordHeading = /^###[ \t]+(deferred:[a-z0-9-]+)(?:\s|$)/;
 
 const anyHeading = /^#{1,3}[ \t]/;
+const kinds = { DL: "domain learning", LF: "learned failure", DEC: "decision", PM: "postmortem", deferred: "deferred finding" };
 // Characters that a double-quoted argument does not protect in every shell.
 const shellSpecial = /["$`%!\r\n]/;
 
@@ -114,23 +115,45 @@ function unclosedFence(path, text, scanned, owner, root) {
   const file = root ? join(root, ...path.split("/")) : path;
   const args = root && [fileURLToPath(new URL("./context.mjs", import.meta.url)), root, path];
   // A trailing backslash would escape the closing quote on Windows.
-  const command = args && !args.some(arg => shellSpecial.test(arg) || arg.endsWith("\\"))
-    ? `node "${args[0]}" fix "${args[1]}" "${args[2]}" ${openLine} ${afterLine}` : null;
+  const safe = args && !args.some(arg => shellSpecial.test(arg) || arg.endsWith("\\"));
+  const command = safe ? `node "${args[0]}" fix "${args[1]}" "${args[2]}" ${openLine} ${afterLine}` : null;
+  const checkCommand = safe ? `node "${args[0]}" check "${args[1]}"` : null;
+  // Everything the fence makes unavailable, so the operator can judge the gap.
+  const withheld = isLedger
+    ? [...rows.slice(0, openLine - 1).flatMap(r => r.fenced ? [] : recordHeading.exec(r.visible)?.[1] ?? []),
+       ...hidden.map(h => h.id)]
+    : owner ? [owner] : [];
+  const kind = id => kinds[id.split(":")[0]];
+  const scope = isLedger
+    ? withheld.length
+      ? `Until it is fixed, ${withheld.length} deferred finding${withheld.length === 1 ? " is" : "s are"} unavailable ` +
+        `for processing: ${withheld.join(", ")}.`
+      : `Until it is fixed, deferred findings in ${file} are unavailable for processing.`
+    : owner ? `Until it is fixed, ${kind(owner)} ${owner} is unavailable for processing.`
+      : `Until it is fixed, the record in ${file} is unavailable for processing.`;
+  const steps = [
+    `Open ${file}.`,
+    `Add a new line containing only ${fence} after line ${afterLine}, so it becomes line ${afterLine + 1}.`,
+    "Save the file. No restart is needed. Salvor reads the file again on every check.",
+    checkCommand
+      ? `Confirm the fix by running:\n${checkCommand}\nIt prints "The knowledge check is clean." when the fix worked.`
+      : "Ask Salvor to run the knowledge check again to confirm the fix.",
+  ];
   const label = h => `${h.id} (line ${h.line}, ${h.review})`;
   const message = [
-    `Unterminated code fence at line ${openLine} of ${file}${owner ? `, inside ${owner}` : ""}. ` +
-      (isLedger ? "Every deferred entry is withheld" : "This record is withheld") + " until it is fixed.",
+    `Unterminated code fence at line ${openLine} of ${file}${owner ? `, inside ${owner}` : ""}.\n${scope}`,
     `Proposed: close the fence after line ${afterLine} of ${file}.`,
     ...keeps.map(h => `This keeps ${label(h)} inside the example. ` +
       `If it is a real entry, close the fence before line ${h.line} instead.`),
     ...exposes.map(h => `Warning: This would expose ${label(h)} ` +
       `${h.operational ? "as operational knowledge" : "as a separate record"}. ` +
       "If this entry is part of the example, close the fence after the example instead."),
-    command ? `To close the fence and re-run the health check, run:\n${command}`
-      : root ? "The path contains shell-special characters, so no command is offered. Close the fence by editing the file." : null,
+    command ? `To fix it automatically and re-run the knowledge check, run:\n${command}`
+      : root ? "The path contains shell-special characters, so no automatic fix is offered." : null,
+    "To fix it yourself:\n" + steps.map((step, i) => `${i + 1}. ${step}`).join("\n"),
   ].filter(Boolean).join("\n\n");
-  return { code: "unclosed-fence", path, file, line: openLine, record: owner, message,
-    fix: { afterLine, insert: fence }, keeps, exposes, command };
+  return { code: "unclosed-fence", path, file, line: openLine, record: owner, scope, withheld, message,
+    fix: { afterLine, insert: fence }, keeps, exposes, command, steps, checkCommand };
 }
 
 // Apply a proposed fix: insert the closing fence after afterLine. Refuses if

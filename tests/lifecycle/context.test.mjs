@@ -83,10 +83,19 @@ test("an unclosed fence withholds only the file that contains it and says how to
   assert.deepEqual(ledger.keeps, [{ id: "deferred:hidden", line: 17, review: "ratified", operational: true }]);
   assert.deepEqual(ledger.exposes, []);
   const path = join(realpathSync(root), ".salvor", "DEFERRED_TODOS.md");
-  assert.ok(ledger.message.startsWith(`Unterminated code fence at line 14 of ${path}, inside deferred:open.`));
+  assert.ok(ledger.message.startsWith(`Unterminated code fence at line 14 of ${path}, inside deferred:open.\n` +
+    "Until it is fixed, 3 deferred findings are unavailable for processing: deferred:public, deferred:open, deferred:hidden."));
+  assert.deepEqual(ledger.withheld, ["deferred:public", "deferred:open", "deferred:hidden"]);
+  assert.equal(file.scope, "Until it is fixed, domain learning DL:open is unavailable for processing.");
+  const check = `node "${script}" check "${realpathSync(root)}"`;
+  assert.deepEqual(ledger.steps, [`Open ${path}.`,
+    "Add a new line containing only ``` after line 22, so it becomes line 23.",
+    "Save the file. No restart is needed. Salvor reads the file again on every check.",
+    `Confirm the fix by running:\n${check}\nIt prints "The knowledge check is clean." when the fix worked.`]);
+  assert.ok(ledger.message.endsWith("To fix it yourself:\n1. " + ledger.steps.join("\n2. ").replace(/\n2\. (?=Save)/, "\n3. ").replace(/\n2\. (?=Confirm)/, "\n4. ")));
   assert.ok(ledger.message.includes(`Proposed: close the fence after line 22 of ${path}.`));
   assert.match(ledger.message, /This keeps deferred:hidden \(line 17, ratified\) inside the example\. If it is a real entry, close the fence before line 17 instead\./);
-  assert.ok(ledger.message.endsWith(`run:\nnode "${script}" fix "${realpathSync(root)}" ".salvor/DEFERRED_TODOS.md" 14 22`));
+  assert.ok(ledger.message.includes(`To fix it automatically and re-run the knowledge check, run:\nnode "${script}" fix "${realpathSync(root)}" ".salvor/DEFERRED_TODOS.md" 14 22\n\nTo fix it yourself:`));
   assert.equal(checkKnowledge(root).length, 2);
 });
 
@@ -108,10 +117,14 @@ test("the command line reports problems without stack traces", t => {
   put("domain-learnings/ok.md", learning("ok", "ratified"));
   let run = cli("check", root);
   assert.equal(run.status, 0);
+  assert.equal(run.stdout, "The knowledge check is clean.\n");
+  run = cli("check", root, "--json");
   assert.deepEqual(JSON.parse(run.stdout), { ok: true, problems: [] });
   put("DEFERRED_TODOS.md", deferred("open", "unreviewed") + "\n\n~~~\n");
   run = cli("check", root);
   assert.equal(run.status, 1);
+  assert.match(run.stdout, /^The knowledge check found 1 problem\.\n\nUnterminated code fence at line 8 of /);
+  run = cli("check", root, "--json");
   assert.equal(JSON.parse(run.stdout).problems[0].code, "unclosed-fence");
   run = cli("search", root);
   assert.equal(run.status, 0);
@@ -119,7 +132,7 @@ test("the command line reports problems without stack traces", t => {
   assert.match(run.stderr, /^salvor: warning: Unterminated code fence/);
   run = cli("fix", root, ".salvor/DEFERRED_TODOS.md", "8", "8");
   assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, /^Closed the code fence after line 8 of .*DEFERRED_TODOS\.md\.\nThe health check is clean\. Clear to proceed\.\n$/);
+  assert.match(run.stdout, /^Closed the code fence after line 8 of .*DEFERRED_TODOS\.md\.\nThe knowledge check is clean\. Clear to proceed\.\n$/);
   assert.match(readFileSync(join(root, ".salvor", "DEFERRED_TODOS.md"), "utf8"), /~~~\n~~~\n$/);
   run = cli("fix", root, ".salvor/DEFERRED_TODOS.md", "8", "8");
   assert.equal(run.status, 2);
@@ -167,5 +180,6 @@ test("a path with shell-special characters gets no command", t => {
   writeFileSync(join(root, ".salvor", "DEFERRED_TODOS.md"), deferred("open", "unreviewed") + "\n\n```\n");
   const [problem] = checkKnowledge(root);
   assert.equal(problem.command, null);
-  assert.match(problem.message, /no command is offered\. Close the fence by editing the file\.$/);
+  assert.equal(problem.checkCommand, null);
+  assert.match(problem.message, /no automatic fix is offered\.\n\nTo fix it yourself:\n1\. Open [\s\S]*\n4\. Ask Salvor to run the knowledge check again to confirm the fix\.$/);
 });

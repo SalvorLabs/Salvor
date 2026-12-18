@@ -11,10 +11,16 @@ At the operator's request, warnings give the full path to the file and end
 with one `node` command that closes the fence and re-runs the health check.
 The same command works in POSIX shells, PowerShell and cmd. Paths with
 characters that double quotes do not protect get no command. The command
-refuses to edit a file that changed after the check. §10.7 now asks for
-Y/YES or N/NO. Y runs the command and confirms the check is clean. N leaves
-the fix to the operator, and the check repeats the prompt each turn until the
-file is clean.
+refuses to edit a file that changed after the check.
+
+§10.7 asks in two steps. First the agent says which knowledge is unavailable
+until the fix and asks whether to fix it now. On no, work continues with the
+gap and the check runs again next session. On yes, the agent shows the full
+warning and asks Y/YES or N/NO. Y runs the command and confirms the check is
+clean. N repeats the manual steps: the full path, the line to add, and the
+`check` command that confirms the fix. No restart is needed, because the
+reader rereads files on every call. `check` prints text for people by default
+and JSON with `--json`.
 
 ## 2026-12-17 — Knowledge check (RULES §10.7)
 

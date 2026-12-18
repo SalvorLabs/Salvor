@@ -43,10 +43,16 @@ fence and re-runs the check:
 node core/context.mjs fix ./example-project .salvor/DEFERRED_TODOS.md 9 14
 ```
 
-The command refuses to edit a file that changed after the check. Agents run
-the check at session start and after each capture. They run the command
-only after the operator types Y or YES, then confirm the check is clean
-(RULES §10.7). Duplicate IDs have no automatic fix.
+The command refuses to edit a file that changed after the check. The
+warning also lists steps to fix the file by hand and the `check` command
+that confirms the fix. No restart is needed.
+
+Agents run the check at session start and after each capture (RULES §10.7).
+They first say which knowledge is unavailable and ask whether to fix it now.
+On no, work continues without that knowledge. On yes, they show the full
+warning and offer the automatic fix. Y or YES runs the command and confirms
+the check is clean. N or NO repeats the manual steps, and the check runs
+again once the operator is done. Duplicate IDs have no automatic fix.
 
 The one-shot installer still works without Node. For a project with the same
 beta stamp, explicitly request a repair of the §10.5 instructions. Review
